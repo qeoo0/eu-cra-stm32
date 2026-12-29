@@ -8,6 +8,16 @@
 
 ## English
 
+### [0.4.0] — 2026-12-29
+
+#### Added & Hardened
+- **Conservative OpenVEX `not_affected` Proof Engine**: Bare `.symtab` absence no longer emits `not_affected`. Automatic exclusions require positive evidence (`config_macro_disabled`, `tu_not_compiled` from `compile_commands.json` or marker-verified DWARF `.debug_info`, or non-inline/non-LTO `linker_gc_discarded` covering all target symbols).
+- **Human-in-the-Loop `vex_overrides` & Policy Controls**: Added validated `vex_overrides` and `vex_auto_not_affected` in `cra-stm32.yaml`, plus `--no-auto-not-affected` CLI flag.
+- **Stripped-ELF Guard & `-g2` DWARF CU Support**: Default `scan` refuses stripped ELFs; `--allow-stripped` enters degraded mode (`compositions[].aggregate = "incomplete"`, zero auto `not_affected`). Added streaming `readelf -wi --dwarf-depth=1` CU extraction for standard `-g2` builds without `-g3`, plus LTO detection and `.rodata` banner fallback.
+- **Multi-Toolchain Linker `.map` Parser**: Added **Keil MDK `armlink`** (ARMCC v5 `i.fn` & ARMClang v6 `.text.fn`) and **IAR EWARM `ilinkarm`** (`*** MODULE SUMMARY`, `*** ENTRY LIST` with `'`-separated hex addresses, optional `--log unused_fragments`) alongside GNU ld.
+- **MITRE-Verified Core-Stack Rulebook v2.0**: Expanded and focused `stm32_cves.json` onto **35 `PUBLISHED` CVEs** verified live against `cveawg.mitre.org` (`FreeRTOS-Kernel`: 9, `lwIP`: 8, `Mbed TLS`: 12, `MCUboot`: 6) with `source_files`, `config_guards`, and `may_inline` flags. Removed two unverified legacy Mbed TLS placeholder entries from v0.1–v0.3. Marked non-core libraries explicitly as `sbom-only`.
+- **De-fluffed Annex I Checks & Docs**: Organizational YAML booleans (`has_factory_reset`, `has_cvd_policy`) stay `MANUAL` unless concrete files exist; docs/landing page reframed around `pre-build` SDK vs `post-build` product lifecycle stages with an explicit **Known Limitations** section.
+
 ### [0.3.0] — 2026-12-29
 
 #### Added
@@ -31,6 +41,16 @@
 ---
 
 ## 简体中文
+
+### [0.4.0] — 2026-12-29
+
+#### 新增与加固
+- **保守 OpenVEX `not_affected` 正向证明引擎**：单纯 `.symtab` 缺失不再自动判定 `not_affected`。自动排除必须具备正向证据（`config_macro_disabled`、来自 `compile_commands.json` 或含核心标记校验的 DWARF `.debug_info` 的 `tu_not_compiled`，或无内联且非 LTO 下的全部符号 `linker_gc_discarded`）。
+- **人工复核 `vex_overrides` 与策略开关**：在 `cra-stm32.yaml` 新增经校验的 `vex_overrides` 与 `vex_auto_not_affected`，CLI 新增 `--no-auto-not-affected`。
+- **Stripped ELF 拦截与 `-g2` DWARF CU 支持**：默认 `scan` 拒绝已剥离符号表的 ELF；显式 `--allow-stripped` 进入降级模式（`compositions[].aggregate = "incomplete"` 且关闭全部自动 `not_affected`）。新增流式 `readelf -wi --dwarf-depth=1` 编译单元路径提取、LTO 检测与 `.rodata` 横幅回退。
+- **三大工具链 `.map` 解析器**：在 GNU ld 之外新增 **Keil MDK `armlink`**（ARMCC v5 `i.fn` 与 ARMClang v6 `.text.fn`）与 **IAR EWARM `ilinkarm`**（`*** MODULE SUMMARY`、`*** ENTRY LIST` 单引号十六进制地址、可选 `--log unused_fragments`）。
+- **MITRE 核验的核心栈规则库 v2.0**：`stm32_cves.json` 收窄聚焦至经 `cveawg.mitre.org` 实时校验的 **35 条 `PUBLISHED` CVE**（`FreeRTOS-Kernel`：9、`lwIP`：8、`Mbed TLS`：12、`MCUboot`：6），附 `source_files`、`config_guards`、`may_inline`；彻底移除 v0.1–v0.3 中两条未经核验的旧版 Mbed TLS 占位条目。非核心库显式标记为 `sbom-only`。
+- **去水分 Annex I 检查与文档重写**：YAML 布尔项（`has_factory_reset`、`has_cvd_policy`）无实际文件证据时保持 `MANUAL`；README、基准报告与展示页改为客观区分 `pre-build` SDK 与 `post-build` 出货固件，并新增**已知局限与适用边界**章节。
 
 ### [0.3.0] — 2026-12-29
 

@@ -116,7 +116,9 @@ def test_run_scan_merges_nvd_without_overwriting_curated_not_affected(
         summary="Curated advisory",
         symbols=("zepif_init",),
         references=(),
+        config_guards=({"header": "lwipopts.h", "macro": "LWIP_IPV6", "disabled_when": "undefined_or_zero"},),
     )
+    scan.elf.dwarf_macros["LWIP_IPV6"] = "0"
     monkeypatch.setattr("cra_stm32.analyzer.load_advisories", lambda: [curated])
 
     def fake_fetch(components, cache_path):

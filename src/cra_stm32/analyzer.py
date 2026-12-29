@@ -65,7 +65,7 @@ class DetectedComponent:
     name: str
     version: str  # canonical string or "unknown"
     version_raw: str | None
-    provenance: str  # dwarf-macro | compile-db-header | ioc-metadata | source-fallback | unknown
+    provenance: str  # dwarf-macro | compile-db-header | dwarf-cu-header | ioc-metadata | source-fallback | rodata-banner | unknown
     evidence: str
     supplier_name: str
     supplier_url: str
@@ -78,6 +78,7 @@ class DetectedComponent:
     conflict_note: str | None = None
     deployment_form: str = "statically-linked-into-firmware"
     notes: str = ""
+    rulebook_tier: str = "sbom-only"
 
 
 @dataclass
@@ -101,9 +102,10 @@ class VexFinding:
     module: str
     summary: str
     fixed_version: str
-    status: str  # "under_investigation" | "not_affected"
+    status: str  # "under_investigation" | "not_affected" | "affected" | "fixed"
     justification: str | None
     impact_statement: str
+    proof_kind: str = "unverified_symbol_absence"
     linked_symbols: list[str] = field(default_factory=list)
     discarded_evidence: list[dict[str, Any]] = field(default_factory=list)
     references: list[str] = field(default_factory=list)
@@ -124,12 +126,16 @@ class ScanResult:
     source_dir: Path | None = None
     online_nvd_used: bool = False
     online_warnings: list[str] = field(default_factory=list)
+    degraded_stripped: bool = False
+    auto_not_affected_enabled: bool = True
 
 
 def _detect_linked_component_ids(
     elf: ElfInfo, map_info: MapInfo | None, ioc_info: IocInfo | None
 ) -> tuple[list[str], dict[str, list[str]]]:
-    syms = elf.defined_symbols
+    syms = set(elf.defined_symbols.keys())
+    if map_info and map_info.global_symbols:
+        syms.update(map_info.global_symbols.keys())
     linked: list[str] = []
     sym_hits: dict[str, list[str]] = {}
 
@@ -162,6 +168,9 @@ def _detect_linked_component_ids(
                     hits.extend(pfx_hits)
                     break
 
+        if not hits and elf.is_stripped and cid in elf.rodata_banners:
+            hits = [f"rodata:{elf.rodata_banners[cid]}"]
+
         if hits:
             # Avoid adding cmsis_device_f4 if stm32_hal_f4 already covers HAL unless SystemInit uniquely needed
             if cid == "cmsis_device_f4" and "stm32_hal_f4" in linked:
@@ -180,24 +189,25 @@ def _resolve_version(
     ioc_info: IocInfo | None,
 ) -> tuple[str, str | None, str, str, str | None]:
     """Return (canonical_version, raw_version, provenance, evidence, conflict_note)."""
-    # Tier 1: DWARF macro embedded directly in linked ELF
+    # Tier 1: DWARF macro embedded directly in linked ELF (-g3)
     if cid in elf.dwarf_versions:
         raw = elf.dwarf_versions[cid]
         norm = normalize_version_string(raw) or raw
         return norm, raw, "dwarf-macro", f"{elf.path.name} (.debug_macro)", None
 
-    # Tier 2: Headers reachable via compile_commands.json / .map linked object dirs
+    # Tier 2: Headers reachable via compile_commands.json / DWARF CU (.debug_info) / .map linked object dirs
     if cid in compile_hits and compile_hits[cid]:
         uniq = sorted({h.version for h in compile_hits[cid]})
         src = compile_hits[cid][0].source_path
+        prov = compile_hits[cid][0].provenance
         if len(uniq) == 1:
             raw = uniq[0]
             norm = normalize_version_string(raw) or raw
-            return norm, raw, "compile-db-header", src, None
+            return norm, raw, prov, src, None
         return (
             "unknown",
             None,
-            "compile-db-header",
+            prov,
             src,
             f"Conflicting versions in compile paths: {uniq}",
         )
@@ -231,6 +241,12 @@ def _resolve_version(
             f"Shadow-tree conflict (no DWARF/compile_db match): {uniq}",
         )
 
+    # Last-resort degraded fallback for stripped ELFs: .rodata banner string
+    if elf.is_stripped and cid in elf.rodata_banners:
+        raw = elf.rodata_banners[cid]
+        norm = normalize_version_string(raw) or raw
+        return norm, raw, "rodata-banner", f"{elf.path.name} (.rodata banner)", None
+
     return "unknown", None, "unknown", "No version macro or metadata found", None
 
 
@@ -250,22 +266,139 @@ def _build_identifiers(
     return purl, cpe, legacy_cpe
 
 
+def _parse_simple_int(val: str) -> int | None:
+    s = val.strip().strip("()")
+    s = re.sub(r"[uUlL]+$", "", s)
+    try:
+        return int(s, 0)
+    except ValueError:
+        return None
+
+
+def _check_config_guard_disabled(
+    comp_id: str,
+    guards: tuple[dict[str, str], ...],
+    elf: ElfInfo,
+    sec: ConfigSecurityFindings | None,
+) -> str | None:
+    """Return proof description if any guard macro is positively proven disabled."""
+    if not guards:
+        return None
+    header_defs = (sec.active_defines.get(comp_id, {}) if sec else {})
+    header_undefs = (sec.explicit_undefs.get(comp_id, set()) if sec else set())
+    is_standalone = bool(sec and comp_id in sec.standalone_headers)
+    for g in guards:
+        macro = g.get("macro", "").strip()
+        mode = g.get("disabled_when", "undefined_or_zero").strip()
+        hdr = g.get("header", "config header")
+        if not macro:
+            continue
+        if macro in elf.dwarf_macros:
+            val_int = _parse_simple_int(elf.dwarf_macros[macro])
+            if val_int == 0:
+                return f"DWARF .debug_macro defines {macro}={elf.dwarf_macros[macro]}"
+            # Explicitly defined non-zero in ELF overrides header guesses
+            continue
+        if elf.has_debug_macro and mode == "undefined_or_zero":
+            return f"Macro {macro} is absent from ELF .debug_macro (-g3 build)"
+        if macro in header_defs:
+            val_int = _parse_simple_int(header_defs[macro])
+            if val_int == 0:
+                return f"{hdr} defines {macro}={header_defs[macro]}"
+            continue
+        if macro in header_undefs and mode == "undefined_or_zero":
+            return f"{hdr} explicitly #undefs {macro}"
+        if is_standalone and mode == "undefined_or_zero":
+            return f"Standalone {hdr} (no nested #include) leaves {macro} undefined"
+    return None
+
+
 def _evaluate_advisories_internal(
     components: list[DetectedComponent],
     elf: ElfInfo,
     map_info: MapInfo | None,
     advisories: list[Advisory] | None = None,
+    config: ProjectConfig | None = None,
+    compile_db: CompileDbInfo | None = None,
+    sec: ConfigSecurityFindings | None = None,
+    auto_not_affected: bool = True,
 ) -> list[VexFinding]:
     db = advisories if advisories is not None else load_advisories()
+    overrides = config.vex_overrides if config else {}
+
+    # Build compiled TU basename set when a complete TU list is available.
+    # Prefer compile_commands.json over DWARF CUs because static libs (e.g. FetchContent
+    # FreeRTOS built with -O3 -DNDEBUG) may omit -g debug info.
+    compiled_tu_basenames: set[str] = set()
+    tu_source_label: str | None = None
+    tu_from_dwarf_only = False
+    if compile_db is not None and compile_db.compiled_files:
+        for cf in compile_db.compiled_files:
+            compiled_tu_basenames.add(cf.name.lower())
+        tu_source_label = f"{compile_db.path.name}"
+    elif elf.has_debug_info and elf.dwarf_compile_units and not elf.has_lto:
+        for cu in elf.dwarf_compile_units:
+            compiled_tu_basenames.add(Path(cu.replace("\\", "/")).name.lower())
+        tu_source_label = f"{elf.path.name} (.debug_info DW_TAG_compile_unit)"
+        tu_from_dwarf_only = True
+
+    dwarf_core_markers: dict[str, set[str]] = {
+        "freertos": {"tasks.c"},
+        "lwip": {"init.c", "netif.c"},
+        "mbedtls": {"platform_util.c", "aes.c", "sha256.c", "ssl_tls.c"},
+        "mcuboot": {"loader.c", "bootutil_public.c"},
+    }
+
+    map_global = map_info.global_symbols if map_info else {}
     findings: list[VexFinding] = []
     for comp in components:
         matched = match_advisories(comp.id, comp.version, db)
         for adv in matched:
-            linked_syms = [s for s in adv.symbols if s in elf.defined_symbols]
-            if linked_syms:
-                addrs = ", ".join(
-                    f"{s}@0x{elf.defined_symbols[s][0]}" for s in linked_syms
+            adv_key = adv.id.upper()
+            # 1. Human-reviewed override ALWAYS takes precedence.
+            if adv_key in overrides:
+                ov = overrides[adv_key]
+                reviewer_parts = []
+                if ov.get("reviewed_by"):
+                    reviewer_parts.append(f"by {ov['reviewed_by']}")
+                if ov.get("reviewed_at"):
+                    reviewer_parts.append(f"on {ov['reviewed_at']}")
+                prefix = (
+                    f"[human-reviewed {' '.join(reviewer_parts)}] "
+                    if reviewer_parts
+                    else "[human-reviewed] "
                 )
+                findings.append(
+                    VexFinding(
+                        cve_id=adv.id,
+                        component_id=comp.id,
+                        component_name=comp.name,
+                        component_version=comp.version,
+                        severity=adv.severity,
+                        cvss=adv.cvss,
+                        module=adv.module,
+                        summary=adv.summary,
+                        fixed_version=adv.fixed_version,
+                        status=ov["status"],
+                        justification=ov.get("justification"),
+                        impact_statement=prefix + ov["impact_statement"],
+                        proof_kind="human_override",
+                        references=list(adv.references),
+                    )
+                )
+                continue
+
+            # 2. Symbol linked in ELF or linker map global symbol table.
+            linked_syms = [
+                s for s in adv.symbols if s in elf.defined_symbols or s in map_global
+            ]
+            if linked_syms:
+                addr_parts = []
+                for s in linked_syms:
+                    if s in elf.defined_symbols:
+                        addr_parts.append(f"{s}@0x{elf.defined_symbols[s][0]}")
+                    else:
+                        addr_parts.append(f"{s}@{map_global[s]} (map)")
                 findings.append(
                     VexFinding(
                         cve_id=adv.id,
@@ -280,19 +413,84 @@ def _evaluate_advisories_internal(
                         status="under_investigation",
                         justification=None,
                         impact_statement=(
-                            f"Affected symbol(s) linked in {elf.path.name}: {addrs}. "
+                            f"Affected symbol(s) linked in {elf.path.name}: {', '.join(addr_parts)}. "
                             "Manual exploitability/reachability triage required (Article 14 24h/72h workflow)."
                         ),
+                        proof_kind="symbol_linked",
                         linked_symbols=linked_syms,
                         references=list(adv.references),
                     )
                 )
                 continue
 
-            discarded_hits: list[dict[str, Any]] = []
-            if map_info:
-                for s in adv.symbols:
-                    if s in map_info.discarded_symbols:
+            # 3. Positive exclusion proofs (disabled on stripped ELFs or when --no-auto-not-affected).
+            if auto_not_affected and not elf.is_stripped:
+                # 3a. Config macro guard positively disabled (valid even under LTO/inlining)
+                guard_proof = _check_config_guard_disabled(
+                    comp.id, adv.config_guards, elf, sec
+                )
+                if guard_proof:
+                    findings.append(
+                        VexFinding(
+                            cve_id=adv.id,
+                            component_id=comp.id,
+                            component_name=comp.name,
+                            component_version=comp.version,
+                            severity=adv.severity,
+                            cvss=adv.cvss,
+                            module=adv.module,
+                            summary=adv.summary,
+                            fixed_version=adv.fixed_version,
+                            status="not_affected",
+                            justification="vulnerable_code_not_present",
+                            impact_statement=f"Feature disabled by configuration guard: {guard_proof}.",
+                            proof_kind="config_macro_disabled",
+                            references=list(adv.references),
+                        )
+                    )
+                    continue
+
+                # 3b. Translation unit(s) absent from complete compiled TU list (non-header CVEs only)
+                core_markers = dwarf_core_markers.get(comp.id)
+                dwarf_tu_complete_for_comp = (not tu_from_dwarf_only) or (
+                    bool(core_markers) and not core_markers.isdisjoint(compiled_tu_basenames)
+                )
+                if adv.source_files and compiled_tu_basenames and tu_source_label and dwarf_tu_complete_for_comp:
+                    target_tus = {sf.lower() for sf in adv.source_files}
+                    if target_tus.isdisjoint(compiled_tu_basenames):
+                        findings.append(
+                            VexFinding(
+                                cve_id=adv.id,
+                                component_id=comp.id,
+                                component_name=comp.name,
+                                component_version=comp.version,
+                                severity=adv.severity,
+                                cvss=adv.cvss,
+                                module=adv.module,
+                                summary=adv.summary,
+                                fixed_version=adv.fixed_version,
+                                status="not_affected",
+                                justification="vulnerable_code_not_present",
+                                impact_statement=(
+                                    f"Vulnerable source file(s) ({', '.join(adv.source_files)}) not present in "
+                                    f"compiled translation units ({tu_source_label})."
+                                ),
+                                proof_kind="tu_not_compiled",
+                                references=list(adv.references),
+                            )
+                        )
+                        continue
+
+                # 3c. Linker discarded ALL vulnerable symbols (non-inline, non-LTO only)
+                if (
+                    not adv.may_inline
+                    and not elf.has_lto
+                    and map_info is not None
+                    and len(adv.symbols) > 0
+                    and all(s in map_info.discarded_symbols for s in adv.symbols)
+                ):
+                    discarded_hits: list[dict[str, Any]] = []
+                    for s in adv.symbols:
                         ds = map_info.discarded_symbols[s]
                         discarded_hits.append(
                             {
@@ -302,19 +500,48 @@ def _evaluate_advisories_internal(
                                 "line": ds.line_number,
                             }
                         )
-            if discarded_hits:
-                ev = "; ".join(
-                    f"{d['section']} ({d['object']}, map line {d['line']})"
-                    for d in discarded_hits
-                )
-                impact = (
-                    f"Vulnerable symbol(s) discarded by GNU ld --gc-sections in "
-                    f"{map_info.path.name}: {ev}."
-                )
-            else:
-                impact = (
-                    f"Vulnerable symbol(s) ({', '.join(adv.symbols)}) are absent from "
-                    f"{elf.path.name} symbol table (module not compiled/linked)."
+                    ev = "; ".join(
+                        f"{d['section']} ({d['object']}, map line {d['line']})"
+                        for d in discarded_hits
+                    )
+                    findings.append(
+                        VexFinding(
+                            cve_id=adv.id,
+                            component_id=comp.id,
+                            component_name=comp.name,
+                            component_version=comp.version,
+                            severity=adv.severity,
+                            cvss=adv.cvss,
+                            module=adv.module,
+                            summary=adv.summary,
+                            fixed_version=adv.fixed_version,
+                            status="not_affected",
+                            justification="vulnerable_code_not_present",
+                            impact_statement=(
+                                f"All vulnerable symbol(s) discarded by linker ({map_info.toolchain}) in "
+                                f"{map_info.path.name}: {ev}."
+                            ),
+                            proof_kind="linker_gc_discarded",
+                            discarded_evidence=discarded_hits,
+                            references=list(adv.references),
+                        )
+                    )
+                    continue
+
+            # 4. Conservative fallback: NEVER emit auto not_affected on bare symbol absence!
+            reasons: list[str] = []
+            if elf.is_stripped:
+                reasons.append("ELF .symtab is stripped")
+            if not auto_not_affected:
+                reasons.append("automatic not_affected disabled by policy/flag")
+            if adv.may_inline:
+                reasons.append("affected routine may be inlined or static (header/helper)")
+            if elf.has_lto:
+                reasons.append("LTO enabled in build")
+            if not reasons:
+                reasons.append(
+                    "symbol absent from .symtab without positive proof (disabled config macro, "
+                    "complete TU exclusion via DWARF/compile_commands.json, or linker discard record)"
                 )
             findings.append(
                 VexFinding(
@@ -327,10 +554,13 @@ def _evaluate_advisories_internal(
                     module=adv.module,
                     summary=adv.summary,
                     fixed_version=adv.fixed_version,
-                    status="not_affected",
-                    justification="vulnerable_code_not_present",
-                    impact_statement=impact,
-                    discarded_evidence=discarded_hits,
+                    status="under_investigation",
+                    justification=None,
+                    impact_statement=(
+                        f"Automatic not_affected withheld ({'; '.join(reasons)}). "
+                        f"Verify manually and record sign-off in cra-stm32.yaml vex_overrides[{adv.id}]."
+                    ),
+                    proof_kind="unverified_symbol_absence",
                     references=list(adv.references),
                 )
             )
@@ -347,6 +577,7 @@ def _evaluate_checks(
     sec: ConfigSecurityFindings,
     components: list[DetectedComponent],
     vex_findings: list[VexFinding],
+    source_dir: Path | None = None,
 ) -> list[CheckResult]:
     checks: list[CheckResult] = []
     comp_ids = {c.id for c in components}
@@ -355,7 +586,18 @@ def _evaluate_checks(
 
     # --- Annex I Part I (13 requirements) ---
     # (a) No known exploitable vulnerabilities
-    if open_cves:
+    if elf.is_stripped:
+        checks.append(
+            CheckResult(
+                "Part I",
+                "Annex I, Part I(2)(a)",
+                "No known exploitable vulnerabilities",
+                "WARN",
+                f"Degraded stripped ELF mode (.symtab absent/empty); {len(open_cves)} advisory match(es) remain under_investigation and auto not_affected is disabled.",
+                "Provide the unstripped build-stage .elf/.axf/.out alongside the shipping .bin and supplement with live NVD/vendor PSIRT feeds.",
+            )
+        )
+    elif open_cves:
         cve_list = ", ".join(f"{v.cve_id} ({v.component_name} {v.component_version})" for v in open_cves)
         checks.append(
             CheckResult(
@@ -363,8 +605,8 @@ def _evaluate_checks(
                 "Annex I, Part I(2)(a)",
                 "No known exploitable vulnerabilities",
                 "WARN",
-                f"{len(open_cves)} advisory match(es) have linked symbols (under_investigation): {cve_list}; {len(not_affected_cves)} triaged not_affected.",
-                "Upgrade affected libraries or document verified exploitability/mitigation rationale in vex.openvex.json before market placement.",
+                f"{len(open_cves)} advisory match(es) require review ({cve_list}); {len(not_affected_cves)} excluded with positive proof or human override.",
+                "Upgrade affected libraries, verify reachability manually, or record reviewed rationale in cra-stm32.yaml vex_overrides before market placement.",
             )
         )
     else:
@@ -374,8 +616,8 @@ def _evaluate_checks(
                 "Annex I, Part I(2)(a)",
                 "No known exploitable vulnerabilities",
                 "PASS",
-                f"0 linked advisory matches in offline rulebook ({len(not_affected_cves)} matched CVE(s) proven not_affected via ELF/MAP).",
-                "Supplement curated offline DB with live NVD/OSV/ST PSIRT feeds prior to release.",
+                f"0 open advisory matches in core-stack rulebook ({len(not_affected_cves)} matched CVE(s) excluded with positive proof or human override).",
+                "Supplement curated core-stack rulebook (FreeRTOS/lwIP/Mbed TLS/MCUboot) with --online NVD and vendor PSIRT feeds prior to release.",
             )
         )
 
@@ -387,14 +629,23 @@ def _evaluate_checks(
         b_issues.append(f"{elf.path.name} built with NDEBUG yet retains -g3 DWARF macro sections")
     if not config.has_factory_reset:
         b_issues.append("has_factory_reset=false in config")
+    if sec.secret_hits:
+        b_status = "FAIL"
+        b_ev = "; ".join(b_issues)
+    elif b_issues:
+        b_status = "WARN"
+        b_ev = "; ".join(b_issues)
+    else:
+        b_status = "MANUAL"
+        b_ev = "No hardcoded secrets found; has_factory_reset=true declared in cra-stm32.yaml (verify test evidence for Annex VII)."
     checks.append(
         CheckResult(
             "Part I",
             "Annex I, Part I(2)(b)",
             "Secure by default & factory reset",
-            "FAIL" if sec.secret_hits else ("WARN" if b_issues else "PASS"),
-            "; ".join(b_issues) if b_issues else "No hardcoded secrets found; factory reset declared.",
-            "Remove hardcoded secrets/credentials, strip debug symbols from shipping ELF/images where appropriate, and document factory-reset flow.",
+            b_status,
+            b_ev,
+            "Remove hardcoded secrets/credentials, keep unstripped ELFs build-side only (ship .bin/.hex), and archive factory-reset test evidence.",
         )
     )
 
@@ -680,13 +931,29 @@ def _evaluate_checks(
             "Prepare security advisory template covering affected product, severity, impact, and remediation.",
         )
     )
+    cvd_file_present = bool(
+        source_dir
+        and (
+            (source_dir / "SECURITY.md").is_file()
+            or (source_dir / ".well-known" / "security.txt").is_file()
+        )
+    )
+    if cvd_file_present:
+        cvd_status = "PASS"
+        cvd_ev = "SECURITY.md or .well-known/security.txt found in source_dir."
+    elif config.has_cvd_policy:
+        cvd_status = "MANUAL"
+        cvd_ev = "has_cvd_policy=true declared in cra-stm32.yaml; no SECURITY.md / security.txt found in source_dir."
+    else:
+        cvd_status = "WARN"
+        cvd_ev = "has_cvd_policy=false and no SECURITY.md / security.txt found."
     checks.append(
         CheckResult(
             "Part II",
             "Annex I, Part II(5)",
             "Coordinated Vulnerability Disclosure (CVD) policy",
-            "PASS" if config.has_cvd_policy else "WARN",
-            f"has_cvd_policy={config.has_cvd_policy}",
+            cvd_status,
+            cvd_ev,
             "Publish SECURITY.md / CVD policy and record URL in Annex VII documentation.",
         )
     )
@@ -727,6 +994,49 @@ def _evaluate_checks(
     return checks
 
 
+def _resolve_dwarf_cu_paths(
+    dwarf_cus: list[str], source_dir: Path | None
+) -> tuple[list[Path], list[Path]]:
+    """Resolve non-toolchain DWARF CU paths on disk to (compiled_files, include_dirs)."""
+    files: list[Path] = []
+    inc_dirs: list[Path] = []
+    seen_files: set[Path] = set()
+    seen_incs: set[Path] = set()
+
+    for raw in dwarf_cus:
+        norm = raw.replace("\\", "/")
+        if "/build/newlib" in norm or "/build/gcc-" in norm or "/arm-none-eabi/" in norm:
+            continue
+        p = Path(norm)
+        resolved: Path | None = None
+        if p.is_file():
+            resolved = p
+        elif source_dir and source_dir.exists():
+            parts = [seg for seg in p.parts if seg not in ("/", "", ".")]
+            for k in range(min(len(parts), 6), 1, -1):
+                cand = source_dir.joinpath(*parts[-k:])
+                if cand.is_file():
+                    resolved = cand
+                    break
+        if resolved is None:
+            continue
+        if resolved not in seen_files:
+            seen_files.add(resolved)
+            files.append(resolved)
+        for cand_inc in (
+            resolved.parent,
+            resolved.parent.parent,
+            resolved.parent / "include",
+            resolved.parent / "Inc",
+            resolved.parent.parent / "include",
+            resolved.parent.parent / "Inc",
+        ):
+            if cand_inc.is_dir() and cand_inc not in seen_incs:
+                seen_incs.add(cand_inc)
+                inc_dirs.append(cand_inc)
+    return files, inc_dirs
+
+
 def run_scan(
     elf_path: Path,
     bin_paths: list[Path] | None = None,
@@ -737,9 +1047,18 @@ def run_scan(
     config: ProjectConfig | None = None,
     online: bool = False,
     nvd_cache_path: Path | None = None,
+    allow_stripped: bool = False,
+    no_auto_not_affected: bool = False,
 ) -> ScanResult:
     cfg = config or ProjectConfig()
     elf = parse_elf(elf_path)
+
+    if elf.is_stripped and not allow_stripped:
+        raise ValueError(
+            f"ELF '{elf_path.name}' appears stripped (.symtab absent or 0 defined symbols). "
+            "Pass the unstripped build-stage .elf/.axf/.out alongside the shipping --bin, "
+            "or pass --allow-stripped for degraded mode (disables auto not_affected and sets aggregate=incomplete)."
+        )
 
     binaries: list[BinaryArtifact] = []
     for bp in bin_paths or []:
@@ -761,9 +1080,22 @@ def run_scan(
     ioc_info = parse_ioc(ioc_path) if ioc_path else None
     compile_db = parse_compile_db(compile_db_path) if compile_db_path else None
 
-    # Build Tier-2 search paths from compile_db (and .map linked object dirs if source_dir given)
+    # Build Tier-2 search paths from compile_db, DWARF compile units (-g2), and .map linked object dirs
     tier2_includes: list[Path] = list(compile_db.include_dirs) if compile_db else []
     tier2_files: list[Path] = list(compile_db.compiled_files) if compile_db else []
+    tier2_provenance = "compile-db-header"
+
+    if elf.dwarf_compile_units:
+        cu_files, cu_incs = _resolve_dwarf_cu_paths(elf.dwarf_compile_units, source_dir)
+        if compile_db is None and (cu_files or cu_incs):
+            tier2_provenance = "dwarf-cu-header"
+        for cf in cu_files:
+            if cf not in tier2_files:
+                tier2_files.append(cf)
+        for ci in cu_incs:
+            if ci not in tier2_includes:
+                tier2_includes.append(ci)
+
     if source_dir and map_info:
         for obj in map_info.linked_object_paths:
             # CMake object paths often look like CMakeFiles/tgt.dir/path/to/file.c.obj
@@ -777,6 +1109,7 @@ def run_scan(
         include_dirs=tier2_includes,
         compiled_files=tier2_files,
         fallback_source_dir=source_dir,
+        tier2_provenance=tier2_provenance,
     )
     sec_findings = scan_security_configs(
         include_dirs=tier2_includes,
@@ -811,10 +1144,20 @@ def run_scan(
                 discarded_map_sections=disc_count,
                 conflict_note=conflict,
                 notes=spec.notes,
+                rulebook_tier=spec.rulebook_tier,
             )
         )
 
-    vex_findings = _evaluate_advisories_internal(components, elf, map_info)
+    auto_na = bool(cfg.vex_auto_not_affected and not no_auto_not_affected and not elf.is_stripped)
+    vex_findings = _evaluate_advisories_internal(
+        components,
+        elf,
+        map_info,
+        config=cfg,
+        compile_db=compile_db,
+        sec=sec_findings,
+        auto_not_affected=auto_na,
+    )
     online_warnings: list[str] = []
     if online:
         from .nvd_client import DEFAULT_CACHE_PATH, fetch_nvd_for_components
@@ -850,12 +1193,22 @@ def run_scan(
                             "no curated symbol rule in local DB yet. Inspect NVD references "
                             "and run 'cra-stm32 triage --symbol <fn>' to evaluate reachability."
                         ),
+                        proof_kind="nvd_cpe_match",
                         references=list(rec.references),
                     )
                 )
 
     checks = _evaluate_checks(
-        cfg, elf, binaries, map_info, ioc_info, compile_db, sec_findings, components, vex_findings
+        cfg,
+        elf,
+        binaries,
+        map_info,
+        ioc_info,
+        compile_db,
+        sec_findings,
+        components,
+        vex_findings,
+        source_dir=source_dir,
     )
 
     return ScanResult(
@@ -872,4 +1225,6 @@ def run_scan(
         source_dir=source_dir,
         online_nvd_used=online,
         online_warnings=online_warnings,
+        degraded_stripped=elf.is_stripped,
+        auto_not_affected_enabled=auto_na,
     )

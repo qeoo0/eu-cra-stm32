@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>cra-stm32 — 面向 STM32Cube + FreeRTOS 的离线欧盟 CRA 合规工程 CLI</title>
-  <meta name="description" content="开源、默认纯离线 CLI，直接从 STM32Cube + FreeRTOS 构建产物生成符合 BSI TR-03183-2 / CISA 2026 的 CycloneDX 1.6 SBOM、JSF Ed25519 签名、独立 OpenVEX 与 Annex VII / Article 14 草稿。Engineering readiness tool — not legal advice.">
-  <meta name="keywords" content="EU CRA, 欧盟网络弹性法案, 2024/2847, STM32, STM32Cube, STM32CubeIDE, STM32CubeMX, FreeRTOS, lwIP, Mbed TLS, MCUboot, ThreadX, CycloneDX 1.6, SBOM, OpenVEX, BSI TR-03183-2, CISA 2026, Ed25519, JSF, 裸机, linker map, gc-sections, Article 14, Annex VII">
+  <title>cra-stm32 — 面向 STM32Cube 固件的离线欧盟 CRA 构建后合规工具</title>
+  <meta name="description" content="开源、默认离线 CLI，支持 GNU ld、Keil MDK armlink、IAR EWARM ilinkarm，输出 CycloneDX 1.6 构建后 SBOM、基于正向证据的保守 OpenVEX 与 Annex VII / Article 14 草稿。工程合规准备工具 — 非法律建议。">
+  <meta name="keywords" content="EU CRA, 欧盟网络弹性法案, 2024/2847, STM32, STM32Cube, FreeRTOS, lwIP, Mbed TLS, MCUboot, Keil MDK, armlink, IAR EWARM, ilinkarm, CycloneDX 1.6, SBOM, OpenVEX, BSI TR-03183-2, CISA 2026, Ed25519, Article 14, Annex VII">
   <link rel="canonical" href="https://qeoo0.github.io/eu-cra-stm32/zh-CN.html">
-  <meta property="og:title" content="cra-stm32 — 面向 STM32Cube + FreeRTOS 的离线欧盟 CRA 合规工程 CLI">
-  <meta property="og:description" content="本地离线从 .elf/.map 生成对齐 BSI TR-03183-2 / CISA 2026 的 CycloneDX 1.6 SBOM（Ed25519 JSF）、--gc-sections OpenVEX 可达性证据与 Annex VII / Article 14 草稿。工程合规准备工具 — 非法律建议。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f4c81'/%3E%3Cpath d='M9 16l4.5 4.5L23 11' stroke='%23ffffff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta property="og:title" content="cra-stm32 — 面向 STM32Cube 固件的离线欧盟 CRA 构建后合规工具">
+  <meta property="og:description" content="本地离线从构建产物生成 CycloneDX 1.6 SBOM、保守正向证据 OpenVEX 与 Annex VII / Article 14 草稿。工程合规准备工具 — 非法律建议。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://qeoo0.github.io/eu-cra-stm32/zh-CN.html">
   <style>
@@ -34,7 +35,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
       color: var(--ink);
       background: var(--bg);
-      line-height: 1.6;
+      line-height: 1.62;
     }
     .disclaimer-bar {
       background: #1e293b;
@@ -44,50 +45,46 @@
       padding: 0.55rem 1rem;
     }
     .disclaimer-bar strong { color: #fde68a; }
-    .disclaimer-bar a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    .disclaimer-bar a { color: #93c5fd; text-decoration: none; font-weight: 600; white-space: nowrap; }
     header.hero {
       background: linear-gradient(135deg, #0b192c 0%, #0f4c81 100%);
       color: #ffffff;
-      padding: 3.5rem 1.25rem 3rem;
+      padding: 3rem 1.25rem 2.6rem;
     }
-    .container { max-width: 980px; margin: 0 auto; }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.1rem; }
     .badge {
       display: inline-block; font-size: 0.78rem; font-weight: 600;
-      padding: 0.25rem 0.65rem; border-radius: 999px;
+      padding: 0.22rem 0.62rem; border-radius: 999px;
       background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); color: #f8fafc;
     }
     .badge.active { background: rgba(251, 191, 36, 0.22); border-color: #fbbf24; color: #fef08a; }
-    header h1 { margin: 0 0 0.75rem; font-size: clamp(1.8rem, 3.8vw, 2.55rem); line-height: 1.2; }
-    header p.lead { margin: 0 0 1.5rem; max-width: 720px; font-size: 1.05rem; color: #e2e8f0; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-    .btn { display: inline-block; text-decoration: none; font-weight: 600; padding: 0.7rem 1.2rem; border-radius: 6px; font-size: 0.95rem; }
+    header h1 { margin: 0 0 0.75rem; font-size: clamp(1.65rem, 3.5vw, 2.35rem); line-height: 1.24; }
+    header p.lead { margin: 0 0 1.4rem; max-width: 740px; font-size: 1.02rem; color: #e2e8f0; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+    .btn { display: inline-block; text-decoration: none; font-weight: 600; padding: 0.65rem 1.15rem; border-radius: 6px; font-size: 0.92rem; }
     .btn-primary { background: #ffffff; color: #0f4c81; }
     .btn-secondary { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.55); }
-    main { padding: 2rem 1.25rem 3.5rem; }
+    main { padding: 1.85rem 1.25rem 3rem; }
     section {
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-      padding: 1.5rem 1.65rem; margin-bottom: 1.5rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      padding: 1.45rem 1.6rem; margin-bottom: 1.35rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
-    h2 { margin: 0 0 0.85rem; font-size: 1.32rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.45rem; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.9rem; margin-top: 0.75rem; }
-    .metric { background: var(--bg); border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.9rem 1rem; }
-    .metric .num { font-size: 1.55rem; font-weight: 700; color: var(--accent); line-height: 1.15; }
-    .metric .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.5rem; }
-    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    h2 { margin: 0 0 0.85rem; font-size: 1.26rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.45rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.52rem 0.65rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
     th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
     .pill {
-      display: inline-block; padding: 0.15rem 0.48rem; border-radius: 4px; font-size: 0.78rem;
-      font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: inline-block; padding: 0.14rem 0.44rem; border-radius: 4px; font-size: 0.76rem;
+      font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; white-space: nowrap;
     }
     .pill.pass { background: var(--pass-bg); color: var(--pass); }
     .pill.fail { background: var(--fail-bg); color: var(--fail); }
     .pill.warn { background: var(--warn-bg); color: var(--warn); }
     pre {
-      background: var(--code-bg); color: var(--code-ink); padding: 1rem 1.1rem; border-radius: 6px;
-      overflow-x: auto; font-size: 0.85rem; line-height: 1.5;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; margin: 0.75rem 0;
+      background: var(--code-bg); color: var(--code-ink); padding: 0.95rem 1.1rem; border-radius: 6px;
+      overflow-x: auto; font-size: 0.84rem; line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; margin: 0.7rem 0;
     }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -97,6 +94,7 @@
       border: 1px solid #dbe4ee;
       padding: 0.1rem 0.35rem;
       border-radius: 4px;
+      white-space: nowrap;
     }
     header.hero code,
     footer code,
@@ -105,21 +103,23 @@
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.28);
     }
-    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; }
-    .scope-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem 1.15rem; background: #f8fafc; }
-    .scope-box h3 { margin: 0 0 0.5rem; font-size: 1rem; }
-    .scope-box ul { margin: 0; padding-left: 1.2rem; color: #334155; font-size: 0.92rem; }
+    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; white-space: pre; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.15rem; }
+    .scope-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.95rem 1.1rem; background: #f8fafc; }
+    .scope-box h3 { margin: 0 0 0.45rem; font-size: 0.98rem; }
+    .scope-box ul { margin: 0; padding-left: 1.2rem; color: #334155; font-size: 0.9rem; }
     .scope-box li { margin-bottom: 0.35rem; }
     .table-wrap { overflow-x: auto; }
-    footer { background: #0f172a; color: #cbd5e1; padding: 1.75rem 1.25rem; font-size: 0.86rem; }
+    ul.compact { margin: 0.4rem 0 0; padding-left: 1.25rem; font-size: 0.92rem; color: #334155; }
+    ul.compact li { margin-bottom: 0.42rem; }
+    footer { background: #0f172a; color: #cbd5e1; padding: 1.65rem 1.25rem; font-size: 0.85rem; }
     footer strong { color: #fde68a; }
     footer a { color: #93c5fd; }
   </style>
 </head>
 <body>
   <div class="disclaimer-bar">
-    <strong>工程合规准备工具 — 非法律建议。</strong>（Engineering readiness tool — not legal advice.）仅输出技术 SBOM、OpenVEX 与 Annex VII 草稿，不替代法律顾问或公告机构评定。
+    <strong>工程合规准备工具 — 非法律建议。</strong>（Engineering readiness tool — not legal advice.）仅输出技术草稿，不替代法律顾问或公告机构评定。
     &nbsp;|&nbsp; <a href="index.html">English</a>
   </div>
 
@@ -129,101 +129,119 @@
         <span class="badge active">Article 14 已于 2026-09-11 生效</span>
         <span class="badge">CRA 全面生效：2027-12-11</span>
         <span class="badge">公报指南 C/2026/6013</span>
-        <span class="badge">纯离线 CLI · v0.3.0</span>
+        <span class="badge">离线 CLI · v0.4.0</span>
       </div>
-      <h1>直接从 STM32Cube + FreeRTOS 构建产物生成 EU CRA 合规证据</h1>
+      <h1>STM32Cube 固件构建后（<code>post-build</code>）EU CRA 合规证据工具</h1>
       <p class="lead">
-        原厂软件包 SBOM 无法直接通过欧洲审计。<code>cra-stm32</code> 在本地直接解析
-        <code>.elf</code>、<code>.bin</code>、<code>.map</code>、<code>.ioc</code> 与 <code>compile_commands.json</code>
-        — 零云端上传 — 输出通过官方 Schema 校验且支持 <strong>Ed25519 JSF 签名</strong> 的 CycloneDX 1.6 SBOM、独立 OpenVEX 可达性证据及 Annex VII / Article 14 草稿文档包。
+        <code>cra-stm32</code> 在本地直接读取构建侧未 strip 的 <code>.elf</code>、出货 <code>.bin</code>、链接 <code>.map</code>（支持 GNU ld、Keil MDK <code>armlink</code> 与 IAR <code>ilinkarm</code>）及 <code>compile_commands.json</code>，输出 CycloneDX 1.6 SBOM、基于正向排除证据的保守 OpenVEX v0.2.0 与 Annex VII / Article 14 草稿。
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/qeoo0/eu-cra-stm32">访问 GitHub 仓库</a>
-        <a class="btn btn-secondary" href="#quickstart">快速上手命令</a>
-        <a class="btn btn-secondary" href="#benchmark">ST 实测对比 (1/11 vs 12/12)</a>
+        <a class="btn btn-secondary" href="#quickstart">快速上手</a>
+        <a class="btn btn-secondary" href="#limitations">已知局限</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section id="proof">
-      <h2>覆盖生态与真实固件靶场验证</h2>
+    <section id="sample-terminal">
+      <h2>真实终端输出示例（<code>v0.4.0</code>）</h2>
       <p>
-        支持 <strong>12 个 STM32 HAL 家族</strong>（<code>F0</code>、<code>F1</code>、<code>F4</code>、<code>F7</code>、<code>G0</code>、<code>G4</code>、<code>H5</code>、<code>H7</code>、<code>L4</code>、<code>U5</code>、<code>WB</code>、<code>WL</code>）以及 FreeRTOS、Eclipse ThreadX、NetX Duo、lwIP、Mbed TLS、wolfSSL、MCUboot、STM32Cube SBSFU、littlefs、Mongoose、zenoh-pico、coreJSON、FatFs 与 LwRB。
+        对真实编译的 <code>stm32h7-can-sniffer</code> Bootloader（<code>MCUboot 2.4.0</code> + <code>Mbed TLS 3.6.5</code>）跑 35 条经 MITRE 核验的核心规则库结果：
       </p>
-      <div class="metrics">
-        <div class="metric">
-          <div class="num">18 / 18</div>
-          <div class="label">5 个真实 ELF 全部链接组件解析成功（<strong>0 个 <code>unknown</code></strong>）</div>
-        </div>
-        <div class="metric">
-          <div class="num">12 / 12</div>
-          <div class="label">BSI TR-03183-2 &amp; CISA 2026 严格检查全通过（含 JSF Ed25519 签名）</div>
-        </div>
-        <div class="metric">
-          <div class="num">0 errors</div>
-          <div class="label">离线通过官方 CycloneDX 1.6 + JSF 0.82 JSON Schema 校验</div>
-        </div>
-        <div class="metric">
-          <div class="num">100% 本地</div>
-          <div class="label">默认纯离线运行，绝不上传专有固件</div>
-        </div>
-      </div>
+<pre><code>$ cra-stm32 scan --elf boot.elf --bin boot.bin --map boot.map \
+    --compile-db build/bootloader/compile_commands.json --source-dir .
+
+BOOT (2 linked components, 10 matched advisories):
+  CVE-2026-25833  mbedtls  not_affected         [tu_not_compiled]           x509_crt.c absent
+  CVE-2026-25834  mbedtls  not_affected         [tu_not_compiled]           ssl_tls.c absent
+  CVE-2026-34875  mbedtls  not_affected         [tu_not_compiled]           psa_crypto_ffdh.c absent
+  CVE-2026-34877  mbedtls  not_affected         [tu_not_compiled]           ssl_tls.c absent
+  CVE-2026-16659  mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_SERIAL_RECOVERY absent (-g3)
+  CVE-2026-16663  mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_SERIAL_RECOVERY absent (-g3)
+  CVE-2026-16670  mcuboot  under_investigation  [unverified_symbol_absence] inline header helper (ecdsa.h)
+  CVE-2026-127915 mcuboot  under_investigation  [symbol_linked]             bootutil_tlv_iter_next linked
+  CVE-2026-128091 mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_USE_TINYCRYPT absent (-g3)
+  CVE-2026-128092 mcuboot  under_investigation  [symbol_linked]             context_boot_go linked</code></pre>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:0;">
+        内联头文件漏洞（<code>CVE-2026-16670</code>）及已链接函数（<code>CVE-2026-127915</code>、<code>CVE-2026-128092</code>）均保守保持 <code>under_investigation</code>，绝不凭“符号表没看到”擅自判定免疫。
+      </p>
     </section>
 
-    <section id="benchmark">
-      <h2>实测对比：ST 官方包级 SBOM vs. <code>cra-stm32</code> 签名输出</h2>
+    <section id="sdk-vs-postbuild">
+      <h2>上游 SDK SBOM（<code>pre-build</code>）与出货固件 SBOM（<code>post-build</code>）的区别</h2>
       <p>
-        使用 <code>cra-stm32 check-sbom</code> 对比 ST 官方 <code>STM32CubeF4 v1.29.0</code>（<code>2026-10-29</code>）
-        与基于真实 <code>stm32h7-can-sniffer</code> CM7 应用生成的脱敏签名样例（<code>examples/sample-output/sbom.cdx.json</code>）。
+        ST 随 <code>STM32Cube</code> 发布的 <code>sbom_cdx.json</code> 描述的是上游源码包，而非最终烧录的出货固件。用同一张表强行对比打分并不严谨——两者属于不同生命周期阶段。但除此之外，原厂文件本身确实存在 3 处会影响下游 NVD 匹配的 CPE 数据缺陷：
       </p>
-      <div class="table-wrap">
+      <ul class="compact">
+        <li><code>STM32CubeH7 v1.13.1</code> 将两条 lwIP CPE 拼错为 <code>iwip_project:iwip:2.2.1</code>（导致 NVD 静默返回 0 条）。</li>
+        <li><code>STM32CubeF4 v1.29.0</code> 给裸机库分配了 Linux 发行版 CPE（<code>debian_package:liblwip-dev</code>、<code>debian_package:libjpeg-progs</code>）。</li>
+        <li>CubeF4 与 CubeH7 中的 Mbed TLS 均缺失 CPE 与 PURL；CubeF4 将 FreeRTOS 写成 <code>a:amazon:freertos</code>（NVD 实际为 <code>o:amazon:freertos</code>）。</li>
+      </ul>
+      <div class="table-wrap" style="margin-top:0.8rem;">
         <table>
           <thead>
             <tr>
-              <th>BSI TR-03183-2 v2.1.0 / CISA 2026 检查项</th>
-              <th>ST <code>STM32CubeF4 v1.29.0</code></th>
-              <th><code>cra-stm32</code> 签名输出</th>
+              <th>维度</th>
+              <th>ST SDK <code>sbom_cdx.json</code>（<code>pre-build</code>）</th>
+              <th><code>cra-stm32</code>（<code>post-build</code>）</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><code>bsi_spec_version_ge_1_6</code></td><td><span class="pill fail">FAIL</span> <code>1.5</code></td><td><span class="pill pass">PASS</span> <code>1.6</code>（官方 Schema 0 报错）</td></tr>
-            <tr><td><code>bsi_author_contact_present</code></td><td><span class="pill fail">FAIL</span> 无邮箱/URL</td><td><span class="pill pass">PASS</span> 含作者与厂商联系</td></tr>
-            <tr><td><code>bsi_root_sha512_present</code></td><td><span class="pill fail">FAIL</span> 0 哈希</td><td><span class="pill pass">PASS</span> 可部署镜像含 SHA-512</td></tr>
-            <tr><td><code>bsi_components_supplier_contact</code></td><td><span class="pill fail">FAIL</span> 0 / 140</td><td><span class="pill pass">PASS</span> 9 / 9</td></tr>
-            <tr><td><code>bsi_components_spdx_licenses</code></td><td><span class="pill fail">FAIL</span> 76 / 140</td><td><span class="pill pass">PASS</span> 9 / 9（不污染根许可证）</td></tr>
-            <tr><td><code>bsi_file_properties_present</code></td><td><span class="pill fail">FAIL</span> 缺 <code>bsi:component:*</code></td><td><span class="pill pass">PASS</span> 全部齐全</td></tr>
-            <tr><td><code>bsi_dependency_graph_complete_refs</code></td><td><span class="pill fail">FAIL</span> 7 / 141</td><td><span class="pill pass">PASS</span> 10 / 10</td></tr>
-            <tr><td><code>bsi_compositions_declared</code></td><td><span class="pill fail">FAIL</span> 0 条</td><td><span class="pill pass">PASS</span> <code>incomplete_first_party_only</code></td></tr>
-            <tr><td><code>bsi_no_embedded_vulnerabilities</code></td><td><span class="pill pass">PASS</span> 0</td><td><span class="pill pass">PASS</span> 0（独立 OpenVEX）</td></tr>
-            <tr><td><code>cisa_generation_context_present</code></td><td><span class="pill fail">FAIL</span> 缺生命周期</td><td><span class="pill pass">PASS</span> <code>post-build</code></td></tr>
-            <tr><td><code>quality_no_suspicious_distro_cpes</code></td><td><span class="pill fail">FAIL</span> 3× <code>debian_package:*</code></td><td><span class="pill pass">PASS</span> 0（核验过的上游 CPE）</td></tr>
-            <tr><td><code>cisa_author_signature_present</code>（<code>--strict</code>）</td><td><span class="pill warn">未签名</span></td><td><span class="pill pass">PASS</span> JSF 0.82 Ed25519</td></tr>
-            <tr><td><strong>必检项通过数</strong></td><td><span class="pill fail">1 / 11</span>（退出码 <code>1</code>）</td><td><span class="pill pass">12 / 12</span>（<code>--strict</code>，退出码 <code>0</code>）</td></tr>
+            <tr><td>组件范围</td><td>整个 SDK 归档包（约 140 项）</td><td>仅实际链接进 <code>.elf</code> / <code>.map</code> 的库</td></tr>
+            <tr><td>镜像哈希与签名</td><td>无（尚未编译出货二进制）</td><td><code>.bin</code>/<code>.elf</code> SHA-512 + 可选 JSF Ed25519</td></tr>
+            <tr><td>生命周期与完整性</td><td>CycloneDX 1.5，无 <code>lifecycles[]</code></td><td>CycloneDX 1.6，<code>post-build</code>，<code>compositions[]</code></td></tr>
+            <tr><td>CPE 数据质量</td><td><span class="pill fail">有误</span> <code>iwip</code> 拼错、<code>debian_package:*</code></td><td><span class="pill pass">已清洗</span> 核验上游 CPE</td></tr>
+            <tr><td>漏洞与可达性</td><td>不包含</td><td>独立 OpenVEX v0.2.0（35 条核心规则 + 可选 NVD）</td></tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:0.86rem; color:var(--muted); margin-top:0.75rem;">
-        附加发现：<code>STM32CubeH7 v1.13.1</code> 中两条 lwIP CPE 均存在拼写错误（<code>cpe:2.3:a:iwip_project:iwip:2.2.1</code>），且 CubeF4/CubeH7 中的 Mbed TLS 均缺失 CPE 与 PURL。
-      </p>
+    </section>
+
+    <section id="capabilities">
+      <h2>聚焦工业真实痛点</h2>
+      <div class="two-col">
+        <div class="scope-box">
+          <h3>三大工业编译器 <code>.map</code> 支持</h3>
+          <ul>
+            <li><strong>GNU ld</strong>（<code>arm-none-eabi-gcc</code>）：归档、单行/换行 <code>--gc-sections</code> 与全局符号。</li>
+            <li><strong>Keil MDK <code>armlink</code></strong>：ARMCC v5（<code>i.fn</code>）与 ARMClang v6（<code>.text.fn</code>）裁剪段及 <code>Image Symbol Table</code>。</li>
+            <li><strong>IAR EWARM <code>ilinkarm</code></strong>：<code>MODULE SUMMARY</code>、<code>ENTRY LIST</code> 与可选 <code>--log unused_fragments</code>。</li>
+          </ul>
+        </div>
+        <div class="scope-box">
+          <h3>规则库分级（坦诚标注覆盖）</h3>
+          <ul>
+            <li><strong><code>deep-vex</code>（35 条 MITRE 核验 CVE）</strong>：<code>FreeRTOS-Kernel</code>（9）、<code>lwIP</code>（8）、<code>Mbed TLS</code>（12）、<code>MCUboot</code>（6），含源文件、宏前置条件与内联标记。</li>
+            <li><strong><code>sbom-only</code></strong>：12 个 HAL 家族与 11 个扩展库（ThreadX、NetX Duo、wolfSSL、Mongoose、SBSFU 等）—— 需配合 <code>--online</code> NVD 同步或原厂 PSIRT。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="limitations">
+      <h2>已知局限与适用边界（Known Limitations）</h2>
+      <ul class="compact">
+        <li><strong>默认要求构建侧未 strip 的 ELF</strong>：MCU 烧录的是 <code>.bin</code>/<code>.hex</code>，CI 应归档未 strip 的 <code>.elf</code>。若传入 stripped ELF，默认报错退出；显式 <code>--allow-stripped</code> 会降级 <code>aggregate: "incomplete"</code> 并关闭全部自动 <code>not_affected</code>。</li>
+        <li><strong>非完整漏洞库</strong>：离线规则库仅覆盖 4 个核心联网组件上的 35 条深度规则；生产必须结合 <code>--online</code> NVD API v2 与厂商 PSIRT 公告。</li>
+        <li><strong>无 <code>-g</code> 静态库与 LTO 构建</strong>：如静态库以 <code>-O3 -DNDEBUG</code>（无 <code>-g</code>）编译，DWARF <code>.debug_info</code> 不含其 <code>.c</code>；请传 <code>compile_commands.json</code>（否则工具会拒绝对该组件触发 <code>tu_not_compiled</code>）。开启 LTO 时自动禁用链接裁剪排除。</li>
+        <li><strong>不做反汇编与调用图分析</strong>：不分析函数指针间调用或证明运行时可利用性。</li>
+        <li><strong>默认 IAR <code>.map</code> 不含裁剪段</strong>：除非启用 <code>--log unused_fragments</code>，IAR 地图仅产出模块与符号清单。</li>
+        <li><strong>组织级检查保持 <code>MANUAL</code></strong>：YAML 布尔项无对应文件证据（如 <code>SECURITY.md</code>）时不会自动判 <code>PASS</code>。</li>
+      </ul>
     </section>
 
     <section id="quickstart">
-      <h2>4 条命令本地快速上手</h2>
-      <p>要求 Python &ge; 3.10（运行时依赖仅 <code>click</code>、<code>PyYAML</code>）与 <code>binutils-arm-none-eabi</code>。签名支持 <code>cryptography</code> 或内置 <code>openssl</code> CLI 回退。</p>
-<pre><code># 1. 本地安装
-pip install -e ".[sign]"
-
-# 2. 生成配置清单与 Ed25519 签名密钥（严禁提交 .keys/）
+      <h2>本地快速上手</h2>
+      <p>要求 Python &ge; 3.10（<code>click</code>、<code>PyYAML</code>）与 <code>binutils-arm-none-eabi</code>。签名支持 <code>cryptography</code> 或内置 <code>openssl</code> 回退。</p>
+<pre><code>pip install -e ".[sign]"
 cra-stm32 init-config --out cra-stm32.yaml
 cra-stm32 keygen --out-dir .keys --name sbom-ed25519
 
-# 3. 纯离线扫描构建产物、签名 SBOM 并导出 Annex VII / Article 14 草稿
 cra-stm32 scan \
   --elf build/firmware.elf \
   --bin build/firmware-signed.bin \
   --map build/firmware.map \
-  --ioc project.ioc \
   --compile-db build/compile_commands.json \
   --source-dir . \
   --config cra-stm32.yaml \
@@ -231,36 +249,9 @@ cra-stm32 scan \
   --dossier \
   --out-dir cra-out
 
-# 4. 验签检查（12/12 严格模式）与 Article 14 瞬时符号分诊
 cra-stm32 verify-sbom cra-out/sbom.cdx.json --public-key .keys/sbom-ed25519.pub.pem
 cra-stm32 check-sbom --strict cra-out/sbom.cdx.json
-cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-2026-49300</code></pre>
-    </section>
-
-    <section id="scope">
-      <h2>透明能力边界</h2>
-      <div class="two-col">
-        <div class="scope-box">
-          <h3>本工具交付内容</h3>
-          <ul>
-            <li>含 SHA-512 哈希与官方 Schema 校验的 CycloneDX 1.6 构建后 SBOM</li>
-            <li>基于 ELF + GNU ld <code>.map</code> 证据的独立 OpenVEX v0.2.0 文件</li>
-            <li>Annex I（13 项 Part I + 8 项 Part II）工程就绪检查与静态配置审计</li>
-            <li>预填 Annex VII 草稿、Article 14 24h/72h/14d 模板及 <code>SECURITY.md</code></li>
-            <li>对齐欧盟官方公报 <code>Communication C/2026/6013</code> 的指引提示</li>
-          </ul>
-        </div>
-        <div class="scope-box">
-          <h3>明确不替代的内容</h3>
-          <ul>
-            <li>欧盟律师提供的正式法律意见或法规解释</li>
-            <li>厂商签署的 Annex V 欧盟符合性声明（DoC）</li>
-            <li>公告机构（Notified Body）第三方合格评定</li>
-            <li>产线物理安全验证（RDP/SWD 熔断、渗透测试、量产密钥灌装）</li>
-            <li>对未知漏洞或未映射漏洞的零风险担保</li>
-          </ul>
-        </div>
-      </div>
+cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-2026-25833</code></pre>
     </section>
   </main>
 

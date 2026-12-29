@@ -170,6 +170,7 @@ def generate_cyclonedx_16(scan: ScanResult) -> dict[str, Any]:
             )
         if c.notes:
             props.append({"name": "cra:notes", "value": c.notes})
+        props.append({"name": "cra:rulebookTier", "value": c.rulebook_tier})
 
         entry: dict[str, Any] = {
             "type": "library",
@@ -195,7 +196,27 @@ def generate_cyclonedx_16(scan: ScanResult) -> dict[str, Any]:
     for r in dep_refs:
         dependencies.append({"ref": r, "dependsOn": []})
 
-    aggregate = "unknown" if has_unknown_ver else "incomplete_first_party_only"
+    if scan.degraded_stripped:
+        aggregate = "incomplete"
+    elif has_unknown_ver:
+        aggregate = "unknown"
+    else:
+        aggregate = "incomplete_first_party_only"
+
+    meta_props = [
+        {
+            "name": "cra:completenessNote",
+            "value": (
+                "Post-build inventory derived from linked ELF symbols, linker map, "
+                "CubeMX .ioc, and compile_commands.json/DWARF CU header evidence. Transitive "
+                "external host/cloud dependencies outside this firmware image are not included."
+            ),
+        }
+    ]
+    if scan.map_info:
+        meta_props.append({"name": "cra:mapToolchain", "value": scan.map_info.toolchain})
+    if scan.degraded_stripped:
+        meta_props.append({"name": "cra:degradedStripped", "value": "true"})
 
     sbom: dict[str, Any] = {
         "bomFormat": "CycloneDX",
@@ -221,16 +242,7 @@ def generate_cyclonedx_16(scan: ScanResult) -> dict[str, Any]:
             "authors": [author_entry],
             "manufacturer": mfr_entry,
             "component": root_component,
-            "properties": [
-                {
-                    "name": "cra:completenessNote",
-                    "value": (
-                        "Post-build inventory derived from linked ELF symbols, linker map, "
-                        "CubeMX .ioc, and compile_commands.json/header evidence. Transitive "
-                        "external host/cloud dependencies outside this firmware image are not included."
-                    ),
-                }
-            ],
+            "properties": meta_props,
         },
         "components": components,
         "dependencies": dependencies,

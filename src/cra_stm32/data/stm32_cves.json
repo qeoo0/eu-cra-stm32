@@ -1,7 +1,8 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "updated": "2026-12-29",
-  "disclaimer": "Engineering readiness tool — not legal advice. Curated offline subset of verified upstream advisories for demonstration and fast Article 14 symbol triage; supplement with live NVD/OSV/vendor PSIRT feeds in production.",
+  "scope": "Deep symbol, translation-unit, and config-guard rulebook for the 4 core connected STM32 stack components: FreeRTOS-Kernel (9), lwIP (8), Mbed TLS (12), and MCUboot (6). All 35 CVE IDs verified PUBLISHED against MITRE CVE Services API (cveawg.mitre.org).",
+  "disclaimer": "Engineering readiness tool — not legal advice. Curated core-stack rulebook (35 MITRE-verified CVEs); NOT a complete vulnerability database. Supplement with --online NVD API v2 and vendor PSIRT feeds in production.",
   "advisories": [
     {
       "id": "CVE-2020-22283",
@@ -11,9 +12,15 @@
       "severity": "HIGH",
       "cvss": 7.5,
       "module": "ICMPv6",
-      "summary": "Buffer overflow in icmp6_send_response_with_addrs_and_netif() (ST SA0037).",
+      "summary": "Buffer overflow in icmp6_send_response_with_addrs_and_netif() when sending ICMPv6 error responses (ST SA0037).",
       "symbols": ["icmp6_send_response_with_addrs_and_netif"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2020-22283"]
+      "source_files": ["icmp6.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_IPV6", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://savannah.nongnu.org/bugs/index.php?58553",
+        "https://nvd.nist.gov/vuln/detail/CVE-2020-22283"
+      ]
     },
     {
       "id": "CVE-2020-22284",
@@ -25,19 +32,31 @@
       "module": "6LoWPAN/ZEP",
       "summary": "Buffer overflow in zepif_linkoutput() when using 6LoWPAN over ZEP.",
       "symbols": ["zepif_linkoutput"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2020-22284"]
+      "source_files": ["zepif.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_IPV6", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://savannah.nongnu.org/bugs/index.php?58554",
+        "https://nvd.nist.gov/vuln/detail/CVE-2020-22284"
+      ]
     },
     {
       "id": "CVE-2026-87121",
       "component": "lwip",
       "affected_range": "<= 2.2.1",
       "fixed_version": "2.2.2-dev",
-      "severity": "HIGH",
-      "cvss": null,
+      "severity": "CRITICAL",
+      "cvss": 9.8,
       "module": "MQTT client",
-      "summary": "Out-of-bounds write in lwIP MQTT client incoming packet parsing.",
+      "summary": "Out-of-bounds write in lwIP MQTT client incoming packet parsing (CISA ICSA-26-265-01).",
       "symbols": ["mqtt_parse_incoming", "mqtt_client_connect", "mqtt_tcp_recv_cb"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-87121"]
+      "source_files": ["mqtt.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://www.cisa.gov/news-events/ics-advisories/icsa-26-265-01",
+        "https://savannah.nongnu.org/projects/lwip"
+      ]
     },
     {
       "id": "CVE-2026-91018",
@@ -45,23 +64,35 @@
       "affected_range": "<= 2.2.1",
       "fixed_version": "2.2.2-dev",
       "severity": "HIGH",
-      "cvss": null,
+      "cvss": 8.8,
       "module": "6LoWPAN",
-      "summary": "Double free in lwIP 6LoWPAN handling.",
+      "summary": "Double free in lwIP 6LoWPAN handling (CISA ICSA-26-265-02).",
       "symbols": ["lowpan6_input", "lowpan6_output"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-91018"]
+      "source_files": ["lowpan6.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_IPV6", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://www.cisa.gov/news-events/ics-advisories/icsa-26-265-02",
+        "https://cgit.git.savannah.gnu.org/cgit/lwip.git"
+      ]
     },
     {
       "id": "CVE-2026-8836",
       "component": "lwip",
       "affected_range": ">= 2.1.0, <= 2.2.1",
       "fixed_version": "2.2.2-dev",
-      "severity": "HIGH",
-      "cvss": null,
-      "module": "SNMPv3",
-      "summary": "Vulnerability in lwIP SNMPv3 agent processing.",
-      "symbols": ["snmpv3_get_user", "snmp_init"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-8836"]
+      "severity": "CRITICAL",
+      "cvss": 9.3,
+      "module": "SNMPv3 USM handler",
+      "summary": "Vulnerability in snmp_parse_inbound_frame() in src/apps/snmp/snmp_msg.c.",
+      "symbols": ["snmp_parse_inbound_frame", "snmpv3_get_user", "snmp_init"],
+      "source_files": ["snmp_msg.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_SNMP", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-8836",
+        "https://vuldb.com/vuln/364474"
+      ]
     },
     {
       "id": "CVE-2026-133944",
@@ -69,11 +100,17 @@
       "affected_range": "<= 2.2.1",
       "fixed_version": "2.2.2-dev",
       "severity": "MEDIUM",
-      "cvss": null,
+      "cvss": 6.5,
       "module": "DNS resolver",
-      "summary": "Out-of-bounds read in dns_compare_name() invoked by dns_recv().",
+      "summary": "Out-of-bounds read in dns_compare_name() (src/core/dns.c) when LWIP_DNS is enabled.",
       "symbols": ["dns_compare_name", "dns_recv"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-133944"]
+      "source_files": ["dns.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_DNS", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://savannah.nongnu.org/bugs/?68958",
+        "https://www.cve.org/CVERecord?id=CVE-2026-133944"
+      ]
     },
     {
       "id": "CVE-2026-112062",
@@ -81,23 +118,35 @@
       "affected_range": ">= 2.2.0, <= 2.2.1",
       "fixed_version": "2.2.2-dev",
       "severity": "MEDIUM",
-      "cvss": null,
-      "module": "mDNS",
-      "summary": "Issue in lwIP mDNS responder search code introduced in 2.2.0.",
-      "symbols": ["mdns_resp_init", "mdns_recv"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-112062"]
+      "cvss": 6.0,
+      "module": "mDNS responder",
+      "summary": "Stack out-of-bounds write in mdns_handle_response() fixed in upstream commit ab2f69c.",
+      "symbols": ["mdns_handle_response", "mdns_recv"],
+      "source_files": ["mdns.c"],
+      "config_guards": [{"header": "lwipopts.h", "macro": "LWIP_MDNS_RESPONDER", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://github.com/lwip-tcpip/lwip/commit/ab2f69c7d8980c01cdd67ed4b23ac61118ed0205",
+        "https://www.cve.org/CVERecord?id=CVE-2026-112062"
+      ]
     },
     {
       "id": "CVE-2026-15340",
       "component": "lwip",
       "affected_range": "== 2.2.1",
       "fixed_version": "2.2.2-dev",
-      "severity": "MEDIUM",
-      "cvss": null,
+      "severity": "CRITICAL",
+      "cvss": 9.8,
       "module": "SMTP client",
-      "summary": "Vulnerability in lwIP SMTP client app module.",
+      "summary": "Unchecked input length in lwIP SMTP client allowing potential buffer overflow (CISA ICSA-26-279-02).",
       "symbols": ["smtp_send_mail", "smtp_send_mail_static"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-15340"]
+      "source_files": ["smtp.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://www.cisa.gov/news-events/ics-advisories/icsa-26-279-02",
+        "https://www.cve.org/CVERecord?id=CVE-2026-15340"
+      ]
     },
     {
       "id": "CVE-2021-31571",
@@ -109,7 +158,13 @@
       "module": "queue.c",
       "summary": "Integer overflow in FreeRTOS queue creation (xQueueGenericCreate).",
       "symbols": ["xQueueGenericCreate", "xQueueGenericCreateStatic"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-31571"]
+      "source_files": ["queue.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/commit/47338393f1f79558f6144213409f09f81d7c4837",
+        "https://nvd.nist.gov/vuln/detail/CVE-2021-31571"
+      ]
     },
     {
       "id": "CVE-2021-31572",
@@ -121,7 +176,13 @@
       "module": "stream_buffer.c",
       "summary": "Integer overflow in FreeRTOS stream buffer creation.",
       "symbols": ["xStreamBufferGenericCreate"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-31572"]
+      "source_files": ["stream_buffer.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/commit/d05b9c123f2bf9090bce386a244fc934ae44db5b",
+        "https://nvd.nist.gov/vuln/detail/CVE-2021-31572"
+      ]
     },
     {
       "id": "CVE-2021-32020",
@@ -130,10 +191,34 @@
       "fixed_version": "10.4.3",
       "severity": "CRITICAL",
       "cvss": 9.8,
-      "module": "heap",
-      "summary": "Insufficient bounds checking in FreeRTOS heap memory allocation.",
+      "module": "heap allocator",
+      "summary": "Insufficient bounds checking during heap memory allocation (pvPortMalloc).",
       "symbols": ["pvPortMalloc"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2021-32020"]
+      "source_files": ["heap_1.c", "heap_2.c", "heap_3.c", "heap_4.c", "heap_5.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/commit/c7a9a01c94987082b223d3e59969ede64363da63",
+        "https://nvd.nist.gov/vuln/detail/CVE-2021-32020"
+      ]
+    },
+    {
+      "id": "CVE-2021-43997",
+      "component": "freertos",
+      "affected_range": ">= 10.2.0, <= 10.4.5",
+      "fixed_version": "10.4.6",
+      "severity": "HIGH",
+      "cvss": 7.8,
+      "module": "MPU privilege escalation",
+      "summary": "Non-kernel code could call xPortRaisePrivilege() internal helper on MPU-enabled ports.",
+      "symbols": ["xPortRaisePrivilege"],
+      "source_files": ["port.c"],
+      "config_guards": [{"header": "FreeRTOSConfig.h", "macro": "configENABLE_MPU", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V10.4.6",
+        "https://nvd.nist.gov/vuln/detail/CVE-2021-43997"
+      ]
     },
     {
       "id": "CVE-2024-28115",
@@ -141,35 +226,288 @@
       "affected_range": "<= 10.6.1",
       "fixed_version": "10.6.2",
       "severity": "HIGH",
-      "cvss": null,
-      "module": "MPU / privilege escalation",
-      "summary": "Insufficient ROP privilege-escalation protection in FreeRTOS Kernel through 10.6.1.",
-      "symbols": ["vTaskStartScheduler", "xTaskCreateRestricted", "xTaskCreateRestrictedStatic"],
-      "references": ["https://nvd.nist.gov/vuln/detail/CVE-2024-28115"]
+      "cvss": 8.8,
+      "module": "MPU wrappers",
+      "summary": "Insufficient ROP privilege-escalation protection in FreeRTOS Kernel MPU wrappers through 10.6.1.",
+      "symbols": ["xTaskCreateRestricted", "xTaskCreateRestrictedStatic"],
+      "source_files": ["mpu_wrappers.c", "mpu_wrappers_v2.c"],
+      "config_guards": [{"header": "FreeRTOSConfig.h", "macro": "configENABLE_MPU", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/security/advisories/GHSA-xcv7-v92w-gq6r",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V10.6.2"
+      ]
     },
     {
-      "id": "CVE-2026-49300",
-      "component": "mbedtls",
-      "affected_range": "<= 3.6.6",
-      "fixed_version": "3.6.7",
+      "id": "CVE-2026-77234",
+      "component": "freertos",
+      "affected_range": ">= 7.0.0, <= 11.3.0",
+      "fixed_version": "11.3.1",
       "severity": "HIGH",
-      "cvss": null,
-      "module": "X.509 parser",
-      "summary": "Invalid X.509 certificates may be treated as CA certificates (basicConstraints).",
-      "symbols": ["mbedtls_x509_crt_parse", "mbedtls_x509_crt_parse_der", "mbedtls_x509_crt_verify"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-49300"]
+      "cvss": 8.8,
+      "module": "MPU wrappers",
+      "summary": "Improper input validation on MPU-enabled ports allowing unprivileged tasks to execute in privileged kernel context.",
+      "symbols": ["xTaskCreateRestricted", "xTaskCreateRestrictedStatic"],
+      "source_files": ["mpu_wrappers.c", "mpu_wrappers_v2.c"],
+      "config_guards": [{"header": "FreeRTOSConfig.h", "macro": "configENABLE_MPU", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V11.3.1",
+        "https://aws.amazon.com/security/security-bulletins/2026-086-aws/"
+      ]
     },
     {
-      "id": "CVE-2026-50580",
-      "component": "mbedtls",
-      "affected_range": ">= 1.3.10, <= 3.6.6",
-      "fixed_version": "3.6.7",
+      "id": "CVE-2026-77235",
+      "component": "freertos",
+      "affected_range": ">= 10.2.0, <= 11.3.0",
+      "fixed_version": "11.3.1",
       "severity": "HIGH",
-      "cvss": null,
-      "module": "TLS 1.2 ECDHE-PSK",
-      "summary": "Buffer overflow in TLS 1.2 client with ECDHE-PSK and oversized PSK identity.",
-      "symbols": ["mbedtls_ssl_conf_psk", "mbedtls_ssl_handshake"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-50580"]
+      "cvss": 7.3,
+      "module": "TrustZone secure_context.c",
+      "summary": "Missing privilege verification in secure context cleanup handler causing potential secure-world UAF.",
+      "symbols": ["SecureContext_FreeContext"],
+      "source_files": ["secure_context.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V11.3.1",
+        "https://aws.amazon.com/security/security-bulletins/2026-086-aws/"
+      ]
+    },
+    {
+      "id": "CVE-2026-77236",
+      "component": "freertos",
+      "affected_range": ">= 10.2.0, <= 11.3.0",
+      "fixed_version": "11.3.1",
+      "severity": "HIGH",
+      "cvss": 7.3,
+      "module": "TrustZone secure_context.c",
+      "summary": "Missing minimum size validation in secure context allocation allowing secure-world heap metadata corruption.",
+      "symbols": ["SecureContext_AllocateContext"],
+      "source_files": ["secure_context.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V11.3.1",
+        "https://aws.amazon.com/security/security-bulletins/2026-086-aws/"
+      ]
+    },
+    {
+      "id": "CVE-2026-77237",
+      "component": "freertos",
+      "affected_range": ">= 7.4.0, <= 11.3.0",
+      "fixed_version": "11.3.1",
+      "severity": "MEDIUM",
+      "cvss": 6.5,
+      "module": "queue.c (queue sets + MPU)",
+      "summary": "Missing queue-set type validation in xQueueAddToSet() on MPU-enabled ports with configUSE_QUEUE_SETS=1.",
+      "symbols": ["xQueueAddToSet"],
+      "source_files": ["queue.c"],
+      "config_guards": [
+        {"header": "FreeRTOSConfig.h", "macro": "configENABLE_MPU", "disabled_when": "undefined_or_zero"},
+        {"header": "FreeRTOSConfig.h", "macro": "configUSE_QUEUE_SETS", "disabled_when": "undefined_or_zero"}
+      ],
+      "may_inline": false,
+      "references": [
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/releases/tag/V11.3.1",
+        "https://aws.amazon.com/security/security-bulletins/2026-086-aws/"
+      ]
+    },
+    {
+      "id": "CVE-2024-28755",
+      "component": "mbedtls",
+      "affected_range": ">= 3.5.0, < 3.6.0",
+      "fixed_version": "3.6.0",
+      "severity": "MEDIUM",
+      "cvss": 6.5,
+      "module": "TLS session reset",
+      "summary": "mbedtls_ssl_session_reset() fails to restore maximum TLS version to configured value.",
+      "symbols": ["mbedtls_ssl_session_reset"],
+      "source_files": ["ssl_tls.c"],
+      "config_guards": [{"header": "mbedtls_config.h", "macro": "MBEDTLS_SSL_TLS_C", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/tech-updates/security-advisories/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2024-28755"
+      ]
+    },
+    {
+      "id": "CVE-2024-45158",
+      "component": "mbedtls",
+      "affected_range": "== 3.6.0",
+      "fixed_version": "3.6.1",
+      "severity": "CRITICAL",
+      "cvss": 9.8,
+      "module": "ECDSA DER/raw conversion",
+      "summary": "Stack buffer overflow in mbedtls_ecdsa_der_to_raw() and mbedtls_ecdsa_raw_to_der() in Mbed TLS 3.6.0.",
+      "symbols": ["mbedtls_ecdsa_der_to_raw", "mbedtls_ecdsa_raw_to_der"],
+      "source_files": ["ecdsa.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/",
+        "https://github.com/Mbed-TLS/mbedtls/releases/"
+      ]
+    },
+    {
+      "id": "CVE-2024-45159",
+      "component": "mbedtls",
+      "affected_range": ">= 3.0.0, < 3.6.1",
+      "fixed_version": "3.6.1",
+      "severity": "CRITICAL",
+      "cvss": 9.8,
+      "module": "TLS 1.3 server",
+      "summary": "Optional client authentication bypass in TLS 1.3 server certificate processing.",
+      "symbols": ["mbedtls_ssl_tls13_process_certificate"],
+      "source_files": ["ssl_tls13_server.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/",
+        "https://github.com/Mbed-TLS/mbedtls/releases/"
+      ]
+    },
+    {
+      "id": "CVE-2024-49195",
+      "component": "mbedtls",
+      "affected_range": ">= 3.5.0, < 3.6.2",
+      "fixed_version": "3.6.2",
+      "severity": "CRITICAL",
+      "cvss": 9.8,
+      "module": "pkwrite.c",
+      "summary": "Buffer underrun in pkwrite when writing an opaque key pair.",
+      "symbols": ["mbedtls_pk_write_key_der"],
+      "source_files": ["pkwrite.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2024-10-1/",
+        "https://mbed-tls.readthedocs.io/en/latest/tech-updates/security-advisories/"
+      ]
+    },
+    {
+      "id": "CVE-2025-27809",
+      "component": "mbedtls",
+      "affected_range": "< 3.6.3",
+      "fixed_version": "3.6.3",
+      "severity": "MEDIUM",
+      "cvss": 5.4,
+      "module": "TLS client hostname check",
+      "summary": "TLS client accepts trusted certs for arbitrary hostnames unless mbedtls_ssl_set_hostname() is explicitly called.",
+      "symbols": ["mbedtls_ssl_set_hostname", "mbedtls_ssl_handshake"],
+      "source_files": ["ssl_tls.c"],
+      "config_guards": [{"header": "mbedtls_config.h", "macro": "MBEDTLS_SSL_CLI_C", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2025-03-1/",
+        "https://github.com/Mbed-TLS/mbedtls/releases"
+      ]
+    },
+    {
+      "id": "CVE-2025-47917",
+      "component": "mbedtls",
+      "affected_range": "< 3.6.4",
+      "fixed_version": "3.6.4",
+      "severity": "HIGH",
+      "cvss": 8.9,
+      "module": "X.509 x509_create.c",
+      "summary": "Use-after-free in mbedtls_x509_string_to_names() caller contract.",
+      "symbols": ["mbedtls_x509_string_to_names"],
+      "source_files": ["x509_create.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/Mbed-TLS/mbedtls-docs/blob/main/security-advisories/mbedtls-security-advisory-2025-06-7.md",
+        "https://mbed-tls.readthedocs.io/en/latest/tech-updates/security-advisories/"
+      ]
+    },
+    {
+      "id": "CVE-2025-49600",
+      "component": "mbedtls",
+      "affected_range": ">= 3.3.0, < 3.6.4",
+      "fixed_version": "3.6.4",
+      "severity": "MEDIUM",
+      "cvss": 4.9,
+      "module": "LMS signature verify",
+      "summary": "mbedtls_lms_verify() may accept invalid signatures if internal hash errors go unchecked.",
+      "symbols": ["mbedtls_lms_verify"],
+      "source_files": ["lms.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/Mbed-TLS/mbedtls-docs/blob/main/security-advisories/mbedtls-security-advisory-2025-06-3.md"
+      ]
+    },
+    {
+      "id": "CVE-2025-49601",
+      "component": "mbedtls",
+      "affected_range": ">= 3.3.0, < 3.6.4",
+      "fixed_version": "3.6.4",
+      "severity": "MEDIUM",
+      "cvss": 4.8,
+      "module": "LMS public key import",
+      "summary": "Out-of-bounds read in mbedtls_lms_import_public_key() on truncated input buffer (< 4 bytes).",
+      "symbols": ["mbedtls_lms_import_public_key"],
+      "source_files": ["lms.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/Mbed-TLS/mbedtls-docs/blob/main/security-advisories/mbedtls-security-advisory-2025-06-4.md"
+      ]
+    },
+    {
+      "id": "CVE-2026-25833",
+      "component": "mbedtls",
+      "affected_range": ">= 3.5.0, <= 3.6.5",
+      "fixed_version": "3.6.6",
+      "severity": "HIGH",
+      "cvss": 7.5,
+      "module": "X.509 IPv6 SAN parser",
+      "summary": "Buffer overflow in x509_inet_pton_ipv6() when parsing X.509 certificates.",
+      "symbols": ["x509_inet_pton_ipv6", "mbedtls_x509_crt_parse_der_internal", "mbedtls_x509_crt_parse"],
+      "source_files": ["x509_crt.c"],
+      "config_guards": [{"header": "mbedtls_config.h", "macro": "MBEDTLS_X509_CRT_PARSE_C", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-03-inet-pton/",
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/"
+      ]
+    },
+    {
+      "id": "CVE-2026-25834",
+      "component": "mbedtls",
+      "affected_range": ">= 3.3.0, <= 3.6.5",
+      "fixed_version": "3.6.6",
+      "severity": "MEDIUM",
+      "cvss": 6.5,
+      "module": "TLS signature algorithm negotiation",
+      "summary": "Algorithm downgrade vulnerability in Mbed TLS 3.3.0–3.6.5.",
+      "symbols": ["mbedtls_ssl_handshake"],
+      "source_files": ["ssl_tls.c", "ssl_tls12_client.c", "ssl_tls13_client.c"],
+      "config_guards": [{"header": "mbedtls_config.h", "macro": "MBEDTLS_SSL_CLI_C", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-03-sigalg-injection/",
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/"
+      ]
+    },
+    {
+      "id": "CVE-2026-34875",
+      "component": "mbedtls",
+      "affected_range": "<= 3.6.5",
+      "fixed_version": "3.6.6",
+      "severity": "CRITICAL",
+      "cvss": 9.8,
+      "module": "PSA Crypto FFDH export",
+      "summary": "Buffer overflow during public key export for FFDH keys.",
+      "symbols": ["mbedtls_psa_ffdh_export_public_key"],
+      "source_files": ["psa_crypto_ffdh.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-03-ffdh-buffer-overflow/",
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/"
+      ]
     },
     {
       "id": "CVE-2026-34877",
@@ -178,10 +516,123 @@
       "fixed_version": "3.6.6",
       "severity": "CRITICAL",
       "cvss": 9.8,
-      "module": "TLS session/context load",
-      "summary": "Memory errors when loading attacker-modified serialized TLS session or context.",
+      "module": "TLS session/context serialization",
+      "summary": "Insufficient protection when loading attacker-modified serialized TLS session or context.",
       "symbols": ["mbedtls_ssl_context_load", "mbedtls_ssl_session_load"],
-      "references": ["https://www.cve.org/CVERecord?id=CVE-2026-34877"]
+      "source_files": ["ssl_tls.c"],
+      "config_guards": [{"header": "mbedtls_config.h", "macro": "MBEDTLS_SSL_CONTEXT_SERIALIZATION", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/mbedtls-security-advisory-2026-03-serialized-data/",
+        "https://mbed-tls.readthedocs.io/en/latest/security-advisories/"
+      ]
+    },
+    {
+      "id": "CVE-2026-16659",
+      "component": "mcuboot",
+      "affected_range": ">= 2.0.0, < 2.5.0",
+      "fixed_version": "2.5.0",
+      "severity": "MEDIUM",
+      "cvss": 4.0,
+      "module": "boot_serial.c",
+      "summary": "NULL pointer handling defect in MCUboot serial-recovery upload handler bs_upload().",
+      "symbols": ["bs_upload"],
+      "source_files": ["boot_serial.c"],
+      "config_guards": [{"header": "mcuboot_config.h", "macro": "MCUBOOT_SERIAL_RECOVERY", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/commit/400f9a7242641655948b08acac19932f56d9881f",
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-777r-3chm-p78c"
+      ]
+    },
+    {
+      "id": "CVE-2026-16663",
+      "component": "mcuboot",
+      "affected_range": ">= 1.9.0, < 2.5.1",
+      "fixed_version": "2.5.1",
+      "severity": "HIGH",
+      "cvss": 8.4,
+      "module": "boot_serial_encryption.c",
+      "summary": "Out-of-bounds stack write in decrypt_region_inplace() during encrypted serial recovery.",
+      "symbols": ["decrypt_region_inplace"],
+      "source_files": ["boot_serial_encryption.c"],
+      "config_guards": [{"header": "mcuboot_config.h", "macro": "MCUBOOT_SERIAL_RECOVERY", "disabled_when": "undefined_or_zero"}],
+      "may_inline": false,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/commit/6e1465c38e3dba4849caed650ad83d0ba5c277b6",
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-7c8v-m3pm-wh74"
+      ]
+    },
+    {
+      "id": "CVE-2026-16670",
+      "component": "mcuboot",
+      "affected_range": ">= 2.0.0",
+      "fixed_version": "see GHSA-rgg7-2fx4-qpqg",
+      "severity": "MEDIUM",
+      "cvss": 4.0,
+      "module": "PSA ECDSA header (ecdsa.h)",
+      "summary": "Unbounded DER signature parsing in inline header helper parse_signature_from_rfc5480_encoding().",
+      "symbols": ["parse_signature_from_rfc5480_encoding"],
+      "source_files": [],
+      "config_guards": [],
+      "may_inline": true,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-rgg7-2fx4-qpqg"
+      ]
+    },
+    {
+      "id": "CVE-2026-127915",
+      "component": "mcuboot",
+      "affected_range": ">= 0.9.0, < 2.5.0",
+      "fixed_version": "2.5.0",
+      "severity": "LOW",
+      "cvss": 2.0,
+      "module": "bootutil/src/tlv.c",
+      "summary": "Single loop-guard overflow issue in bootutil_tlv_iter_next() when walking image trailer TLVs.",
+      "symbols": ["bootutil_tlv_iter_next"],
+      "source_files": ["tlv.c"],
+      "config_guards": [],
+      "may_inline": false,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/commit/90f4e7c3ebe4cf9a5eb7d981220388ffdefd6d19",
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-4fp3-3qw2-25jv"
+      ]
+    },
+    {
+      "id": "CVE-2026-128091",
+      "component": "mcuboot",
+      "affected_range": ">= 1.3.0, < 2.5.0",
+      "fixed_version": "2.5.0",
+      "severity": "LOW",
+      "cvss": 2.0,
+      "module": "TinyCrypt header (aes_ctr_tinycrypt.h)",
+      "summary": "Empty bootutil_aes_ctr_drop() stub failing to clear AES-CTR context under MCUBOOT_USE_TINYCRYPT.",
+      "symbols": ["bootutil_aes_ctr_drop"],
+      "source_files": [],
+      "config_guards": [{"header": "mcuboot_config.h", "macro": "MCUBOOT_USE_TINYCRYPT", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/commit/d204aaa3ab40c0b37a52d3b4c433b437f9ad8374",
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-wx3x-935q-6rcf"
+      ]
+    },
+    {
+      "id": "CVE-2026-128092",
+      "component": "mcuboot",
+      "affected_range": ">= 2.2.0, < 2.5.0",
+      "fixed_version": "2.5.0",
+      "severity": "HIGH",
+      "cvss": 8.4,
+      "module": "bootutil/src/loader.c",
+      "summary": "Primary-slot signature caching bypass under MCUBOOT_VALIDATE_PRIMARY_SLOT_ONCE.",
+      "symbols": ["context_boot_go"],
+      "source_files": ["loader.c"],
+      "config_guards": [{"header": "mcuboot_config.h", "macro": "MCUBOOT_VALIDATE_PRIMARY_SLOT_ONCE", "disabled_when": "undefined_or_zero"}],
+      "may_inline": true,
+      "references": [
+        "https://github.com/mcu-tools/mcuboot/commit/64b46349a72746d92f2850b68f445d1510ae8a74",
+        "https://github.com/mcu-tools/mcuboot/security/advisories/GHSA-vpm7-96qg-chmx"
+      ]
     }
   ]
 }

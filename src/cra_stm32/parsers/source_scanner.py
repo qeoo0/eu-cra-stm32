@@ -28,6 +28,8 @@ SECRET_PATTERNS = (
 )
 
 UNCOMMENTED_DEFINE_RE = re.compile(r"^\s*#define\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s+(.*))?$")
+UNCOMMENTED_UNDEF_RE = re.compile(r"^\s*#undef\s+([A-Za-z_][A-Za-z0-9_]*)\b")
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,7 @@ class VersionHit:
     component_id: str
     version: str
     source_path: str
-    provenance: str  # "compile-db-header" | "source-fallback"
+    provenance: str  # "compile-db-header" | "dwarf-cu-header" | "source-fallback"
 
 
 @dataclass
@@ -43,11 +45,15 @@ class ConfigSecurityFindings:
     freertos_config_paths: list[str] = field(default_factory=list)
     lwipopts_paths: list[str] = field(default_factory=list)
     mbedtls_config_paths: list[str] = field(default_factory=list)
+    mcuboot_config_paths: list[str] = field(default_factory=list)
     freertos_stack_overflow_check: str | None = None
     freertos_enable_mpu: str | None = None
     freertos_has_assert: bool = False
     lwip_enabled_features: dict[str, str] = field(default_factory=dict)
     mbedtls_weak_defines: list[str] = field(default_factory=list)
+    active_defines: dict[str, dict[str, str]] = field(default_factory=dict)
+    explicit_undefs: dict[str, set[str]] = field(default_factory=dict)
+    standalone_headers: set[str] = field(default_factory=set)
     secret_hits: list[dict[str, str]] = field(default_factory=list)
 
 
@@ -206,8 +212,9 @@ def scan_headers_for_versions(
     include_dirs: list[Path] | None = None,
     compiled_files: list[Path] | None = None,
     fallback_source_dir: Path | None = None,
+    tier2_provenance: str = "compile-db-header",
 ) -> tuple[dict[str, list[VersionHit]], dict[str, list[VersionHit]]]:
-    """Return (compile_db_hits, fallback_hits)."""
+    """Return (tier2_hits, fallback_hits)."""
     compile_hits: dict[str, list[VersionHit]] = {}
 
     # Tier 2: check exact compiled files and known header subpaths inside include_dirs.
@@ -215,7 +222,7 @@ def scan_headers_for_versions(
         if re.match(r"^stm32([a-z]\d|w[bl])xx_hal\.c$", cf.name, re.I) or cf.name in (
             "mongoose.h",
         ):
-            _probe_single_file(cf, compile_hits, "compile-db-header")
+            _probe_single_file(cf, compile_hits, tier2_provenance)
 
     rel_header_candidates = (
         "task.h",
@@ -242,14 +249,14 @@ def scan_headers_for_versions(
         for rel in rel_header_candidates:
             cand = inc_dir / rel
             if cand.exists():
-                _probe_single_file(cand, compile_hits, "compile-db-header")
+                _probe_single_file(cand, compile_hits, tier2_provenance)
 
         # Anchored library-root metadata files strictly scoped to active include dirs.
         inc_l = str(inc_dir).lower()
         if "zenoh" in inc_l or (inc_dir / "zenoh-pico.h").is_file():
             zp_ver = inc_dir.parent / "version.txt"
             if zp_ver.is_file():
-                _probe_single_file(zp_ver, compile_hits, "compile-db-header")
+                _probe_single_file(zp_ver, compile_hits, tier2_provenance)
 
         if "mcuboot" in inc_l or (inc_dir / "bootutil" / "bootutil.h").is_file():
             anc = inc_dir
@@ -257,10 +264,10 @@ def scan_headers_for_versions(
                 zephyr_ver = anc / "boot" / "zephyr" / "VERSION"
                 imgtool_init = anc / "scripts" / "imgtool" / "__init__.py"
                 if zephyr_ver.is_file():
-                    _probe_single_file(zephyr_ver, compile_hits, "compile-db-header")
+                    _probe_single_file(zephyr_ver, compile_hits, tier2_provenance)
                     break
                 if imgtool_init.is_file():
-                    _probe_single_file(imgtool_init, compile_hits, "compile-db-header")
+                    _probe_single_file(imgtool_init, compile_hits, tier2_provenance)
                     break
                 if anc.parent == anc:
                     break
@@ -297,24 +304,45 @@ def scan_headers_for_versions(
     return compile_hits, fallback_hits
 
 
-def _read_defines(path: Path) -> dict[str, str]:
+def _read_header_meta(path: Path) -> tuple[dict[str, str], set[str], bool]:
+    """Return (defines, undefs, is_standalone_without_includes)."""
     defs: dict[str, str] = {}
+    undefs: set[str] = set()
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        raw = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return defs
-    for line in lines:
-        m = UNCOMMENTED_DEFINE_RE.match(line)
+        return defs, undefs, False
+    cleaned = BLOCK_COMMENT_RE.sub("", raw)
+    has_include = False
+    for line in cleaned.splitlines():
+        no_line_comment = line.split("//", 1)[0]
+        if re.match(r"^\s*#\s*include\b", no_line_comment):
+            has_include = True
+            continue
+        m_undef = UNCOMMENTED_UNDEF_RE.match(no_line_comment)
+        if m_undef:
+            name = m_undef.group(1)
+            defs.pop(name, None)
+            undefs.add(name)
+            continue
+        m = UNCOMMENTED_DEFINE_RE.match(no_line_comment)
         if m:
             name = m.group(1)
-            val = (m.group(2) or "1").split("/*")[0].split("//")[0].strip()
+            val = (m.group(2) or "1").strip()
             defs[name] = val
+            undefs.discard(name)
+    return defs, undefs, (not has_include)
+
+
+def _read_defines(path: Path) -> dict[str, str]:
+    defs, _, _ = _read_header_meta(path)
     return defs
 
 
 def scan_security_configs(
     include_dirs: list[Path] | None = None,
     source_dir: Path | None = None,
+    explicit_config_files: list[Path] | None = None,
 ) -> ConfigSecurityFindings:
     findings = ConfigSecurityFindings()
     weak_mbedtls_names = (
@@ -338,34 +366,58 @@ def scan_security_configs(
         "freertos": set(),
         "lwip": set(),
         "mbedtls": set(),
+        "mcuboot": set(),
     }
+    name_to_bucket = (
+        ("FreeRTOSConfig.h", "freertos"),
+        ("lwipopts.h", "lwip"),
+        ("mbedtls_config.h", "mbedtls"),
+        ("mcuboot_config.h", "mcuboot"),
+    )
+
+    for fp in explicit_config_files or []:
+        if not fp.is_file():
+            continue
+        for fname, bucket in name_to_bucket:
+            if fp.name == fname:
+                candidate_files[bucket].add(fp.resolve())
 
     for inc in include_dirs or []:
         if not inc.exists():
             continue
-        for fname, bucket in (
-            ("FreeRTOSConfig.h", "freertos"),
-            ("lwipopts.h", "lwip"),
-            ("mbedtls_config.h", "mbedtls"),
-        ):
+        for fname, bucket in name_to_bucket:
             fp = inc / fname
             if fp.is_file():
                 candidate_files[bucket].add(fp.resolve())
+            fp_sub = inc / "mcuboot_config" / fname
+            if bucket == "mcuboot" and fp_sub.is_file():
+                candidate_files[bucket].add(fp_sub.resolve())
 
     if source_dir and source_dir.exists() and not any(candidate_files.values()):
         for p in source_dir.rglob("*.h"):
             if any(part in SKIP_DIR_NAMES for part in p.parts):
                 continue
-            if p.name == "FreeRTOSConfig.h":
-                candidate_files["freertos"].add(p.resolve())
-            elif p.name == "lwipopts.h":
-                candidate_files["lwip"].add(p.resolve())
-            elif p.name == "mbedtls_config.h":
-                candidate_files["mbedtls"].add(p.resolve())
+            for fname, bucket in name_to_bucket:
+                if p.name == fname:
+                    candidate_files[bucket].add(p.resolve())
+
+    def _record_bucket(bucket: str, fp: Path, defs: dict[str, str], undefs: set[str], standalone: bool) -> None:
+        merged = findings.active_defines.setdefault(bucket, {})
+        merged.update(defs)
+        if undefs:
+            u_set = findings.explicit_undefs.setdefault(bucket, set())
+            u_set.update(undefs)
+        for u in undefs:
+            merged.pop(u, None)
+        if standalone:
+            # Mark bucket standalone only when a single self-contained header was found.
+            if len(candidate_files[bucket]) == 1:
+                findings.standalone_headers.add(bucket)
 
     for fp in sorted(candidate_files["freertos"]):
         findings.freertos_config_paths.append(str(fp))
-        defs = _read_defines(fp)
+        defs, undefs, standalone = _read_header_meta(fp)
+        _record_bucket("freertos", fp, defs, undefs, standalone)
         if "configCHECK_FOR_STACK_OVERFLOW" in defs:
             findings.freertos_stack_overflow_check = defs["configCHECK_FOR_STACK_OVERFLOW"]
         if "configENABLE_MPU" in defs:
@@ -379,19 +431,26 @@ def scan_security_configs(
 
     for fp in sorted(candidate_files["lwip"]):
         findings.lwipopts_paths.append(str(fp))
-        defs = _read_defines(fp)
+        defs, undefs, standalone = _read_header_meta(fp)
+        _record_bucket("lwip", fp, defs, undefs, standalone)
         for feat in lwip_feature_names:
             if feat in defs:
                 findings.lwip_enabled_features[feat] = defs[feat]
 
     for fp in sorted(candidate_files["mbedtls"]):
         findings.mbedtls_config_paths.append(str(fp))
-        defs = _read_defines(fp)
+        defs, undefs, standalone = _read_header_meta(fp)
+        _record_bucket("mbedtls", fp, defs, undefs, standalone)
         for wk in weak_mbedtls_names:
             if wk in defs and defs[wk] != "0":
                 entry = f"{wk} ({fp.name})"
                 if entry not in findings.mbedtls_weak_defines:
                     findings.mbedtls_weak_defines.append(entry)
+
+    for fp in sorted(candidate_files["mcuboot"]):
+        findings.mcuboot_config_paths.append(str(fp))
+        defs, undefs, standalone = _read_header_meta(fp)
+        _record_bucket("mcuboot", fp, defs, undefs, standalone)
 
     # Lightweight hardcoded secret scan in app/Core directories only (avoid vendor test fixtures).
     if source_dir and source_dir.exists():

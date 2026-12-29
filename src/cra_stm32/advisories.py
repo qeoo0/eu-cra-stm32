@@ -26,6 +26,9 @@ class Advisory:
     summary: str
     symbols: tuple[str, ...]
     references: tuple[str, ...]
+    source_files: tuple[str, ...] = ()
+    config_guards: tuple[dict[str, str], ...] = ()
+    may_inline: bool = False
 
 
 def normalize_version(raw: str | None) -> tuple[int, ...] | None:
@@ -118,6 +121,9 @@ def load_advisories(path: Path | None = None) -> list[Advisory]:
                 summary=item.get("summary", ""),
                 symbols=tuple(item.get("symbols", [])),
                 references=tuple(item.get("references", [])),
+                source_files=tuple(item.get("source_files", [])),
+                config_guards=tuple(item.get("config_guards", [])),
+                may_inline=bool(item.get("may_inline", False)),
             )
         )
     return out

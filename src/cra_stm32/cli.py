@@ -160,6 +160,16 @@ def init_config_cmd(out_path: Path, force: bool) -> None:
     default=None,
     help="Optional keyId stored inside the JSF 0.82 signature block.",
 )
+@click.option(
+    "--allow-stripped",
+    is_flag=True,
+    help="Allow degraded scan when ELF .symtab is stripped/empty (disables auto not_affected).",
+)
+@click.option(
+    "--no-auto-not-affected",
+    is_flag=True,
+    help="Disable automatic not_affected verdicts; only human vex_overrides emit not_affected.",
+)
 def scan_cmd(
     elf_path: Path,
     bin_paths: tuple[Path, ...],
@@ -175,22 +185,29 @@ def scan_cmd(
     dossier: bool,
     sign_key_path: Path | None,
     key_id: str | None,
+    allow_stripped: bool,
+    no_auto_not_affected: bool,
 ) -> None:
     """Scan STM32 build artifacts and generate CycloneDX 1.6 SBOM, OpenVEX, and CRA report."""
     cfg = load_config(config_path)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    scan = run_scan(
-        elf_path=elf_path,
-        bin_paths=list(bin_paths),
-        map_path=map_path,
-        ioc_path=ioc_path,
-        compile_db_path=compile_db_path,
-        source_dir=source_dir,
-        config=cfg,
-        online=online,
-        nvd_cache_path=nvd_cache_path,
-    )
+    try:
+        scan = run_scan(
+            elf_path=elf_path,
+            bin_paths=list(bin_paths),
+            map_path=map_path,
+            ioc_path=ioc_path,
+            compile_db_path=compile_db_path,
+            source_dir=source_dir,
+            config=cfg,
+            online=online,
+            nvd_cache_path=nvd_cache_path,
+            allow_stripped=allow_stripped,
+            no_auto_not_affected=no_auto_not_affected,
+        )
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
 
     sbom = generate_cyclonedx_16(scan)
     if sign_key_path is not None:
@@ -230,6 +247,9 @@ def scan_cmd(
         "disclaimer": DISCLAIMER,
         "tool": f"{TOOL_NAME}/{__version__}",
         "elf": str(elf_path),
+        "degraded_stripped": scan.degraded_stripped,
+        "has_lto": scan.elf.has_lto,
+        "map_toolchain": scan.map_info.toolchain if scan.map_info else None,
         "online_nvd_used": scan.online_nvd_used,
         "online_warnings": scan.online_warnings,
         "components": [
@@ -239,6 +259,7 @@ def scan_cmd(
                 "version": c.version,
                 "provenance": c.provenance,
                 "license": c.license_spdx,
+                "rulebook_tier": c.rulebook_tier,
             }
             for c in scan.components
         ],
@@ -257,18 +278,20 @@ def scan_cmd(
     req_pass = req_total - len(validation.required_failures)
 
     click.echo(f"=== {TOOL_NAME} v{__version__} ({DISCLAIMER}) ===")
-    click.echo(f"ELF: {elf_path.name} (SHA-512={scan.elf.sha512[:20]}...)")
+    click.echo(f"ELF: {elf_path.name} (SHA-512={scan.elf.sha512[:20]}..., symtab={scan.elf.has_symtab}, lto={scan.elf.has_lto})")
+    if scan.degraded_stripped:
+        click.echo("  [WARN] Degraded stripped mode: aggregate=incomplete; auto not_affected disabled.")
     if scan.map_info:
         click.echo(
-            f"MAP: {scan.map_info.path.name} ({scan.map_info.discarded_total} discarded sections, "
-            f"{scan.map_info.discarded_text_count} .text.*)"
+            f"MAP: {scan.map_info.path.name} [{scan.map_info.toolchain}] ({scan.map_info.discarded_total} discarded sections, "
+            f"{scan.map_info.discarded_text_count} code sections)"
         )
     click.echo(f"Linked components ({len(scan.components)}):")
     for c in scan.components:
-        click.echo(f"  - {c.name} {c.version} [{c.provenance}] ({c.license_spdx})")
+        click.echo(f"  - {c.name} {c.version} [{c.provenance}, {c.rulebook_tier}] ({c.license_spdx})")
     click.echo(f"SBOM validation (BSI/CISA required): {req_pass}/{req_total}")
     click.echo(
-        f"OpenVEX findings: {len(open_cves)} under_investigation, {len(not_affected)} not_affected"
+        f"OpenVEX findings: {len(open_cves)} under_investigation/affected, {len(not_affected)} not_affected"
     )
     for warn in scan.online_warnings:
         click.echo(f"  [WARN] {warn}")
@@ -339,7 +362,7 @@ def check_sbom_cmd(
     "map_path",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     default=None,
-    help="GNU ld linker .map file.",
+    help="Linker .map file (GNU ld, Keil MDK armlink, or IAR EWARM ilinkarm).",
 )
 @click.option(
     "--symbol",
@@ -351,7 +374,7 @@ def check_sbom_cmd(
     "--cve",
     "cve_id",
     default=None,
-    help="Look up vulnerable symbols for a CVE ID in the offline advisory DB.",
+    help="Look up vulnerable symbols for a CVE ID in the offline core-stack rulebook.",
 )
 @click.option(
     "--vex-out",
@@ -367,7 +390,7 @@ def triage_cmd(
     cve_id: str | None,
     vex_out: Path | None,
 ) -> None:
-    """Instant Article 14 symbol / CVE reachability triage on ELF + GNU ld .map."""
+    """Instant Article 14 symbol / CVE reachability triage on ELF + linker .map."""
     target_syms = list(symbols)
     adv_match = None
     if cve_id:
@@ -380,7 +403,7 @@ def triage_cmd(
                 break
         if adv_match is None:
             raise click.ClickException(
-                f"CVE {cve_id} not found in offline advisory database."
+                f"CVE {cve_id} not found in offline core-stack rulebook."
             )
     if not target_syms:
         raise click.ClickException("Provide at least one --symbol or a known --cve.")
@@ -390,14 +413,30 @@ def triage_cmd(
     results = [triage_symbol(elf, map_info, s) for s in target_syms]
 
     click.echo(f"=== Article 14 Symbol Triage ({DISCLAIMER}) ===")
+    if elf.is_stripped:
+        click.echo(
+            "  [WARN] ELF .symtab is stripped or empty! Symbol absence CANNOT prove not_affected; use the unstripped build-stage ELF."
+        )
+    if elf.has_lto:
+        click.echo(
+            "  [WARN] LTO detected in ELF; functions may be inlined. Symbol absence does NOT prove not_affected."
+        )
     if adv_match:
-        click.echo(f"CVE: {adv_match.id} ({adv_match.component} {adv_match.affected_range}, {adv_match.module})")
+        click.echo(
+            f"CVE: {adv_match.id} ({adv_match.component} {adv_match.affected_range}, {adv_match.module}, may_inline={adv_match.may_inline})"
+        )
     for r in results:
         click.echo(f"  [{r['status']}] {r['symbol']}: {r['evidence']}")
 
     if vex_out:
-        any_linked = any(r["status"] == "LINKED" for r in results)
-        status = "under_investigation" if any_linked else "not_affected"
+        all_discarded = (
+            bool(results)
+            and not elf.is_stripped
+            and not elf.has_lto
+            and not (adv_match and adv_match.may_inline)
+            and all(r["status"] == "DISCARDED_BY_GC_SECTIONS" for r in results)
+        )
+        status = "not_affected" if all_discarded else "under_investigation"
         stmt = {
             "vulnerability": {"name": adv_match.id if adv_match else "UNSPECIFIED"},
             "products": [{"@id": elf.path.name, "hashes": {"sha-512": elf.sha512}}],

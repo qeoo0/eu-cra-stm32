@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>cra-stm32 — Local-First EU CRA Readiness CLI for STM32Cube + FreeRTOS</title>
-  <meta name="description" content="Open-source, offline-first CLI that generates BSI TR-03183-2 / CISA 2026 CycloneDX 1.6 SBOMs, standalone OpenVEX reachability statements, and Annex VII / Article 14 drafts from STM32Cube + FreeRTOS build artifacts. Engineering readiness tool — not legal advice.">
-  <meta name="keywords" content="EU CRA, Cyber Resilience Act, 2024/2847, STM32, STM32Cube, STM32CubeIDE, STM32CubeMX, FreeRTOS, lwIP, Mbed TLS, MCUboot, ThreadX, CycloneDX 1.6, SBOM, OpenVEX, BSI TR-03183-2, CISA 2026, Ed25519, JSF, bare-metal, linker map, gc-sections, Article 14, Annex VII">
+  <title>cra-stm32 — Offline Post-Build EU CRA Readiness CLI for STM32Cube</title>
+  <meta name="description" content="Open-source, offline-first CLI that generates post-build CycloneDX 1.6 SBOMs, conservative positive-proof OpenVEX v0.2.0 statements, and Annex VII / Article 14 draft files from STM32Cube builds (GNU ld, Keil armlink, IAR ilinkarm). Engineering readiness tool — not legal advice.">
+  <meta name="keywords" content="EU CRA, Cyber Resilience Act, 2024/2847, STM32, STM32Cube, FreeRTOS, lwIP, Mbed TLS, MCUboot, Keil MDK, armlink, IAR EWARM, ilinkarm, CycloneDX 1.6, SBOM, OpenVEX, BSI TR-03183-2, CISA 2026, Ed25519, JSF, Article 14, Annex VII">
   <link rel="canonical" href="https://qeoo0.github.io/eu-cra-stm32/">
-  <meta property="og:title" content="cra-stm32 — Offline EU CRA Readiness CLI for STM32Cube + FreeRTOS">
-  <meta property="og:description" content="Generate BSI TR-03183-2 / CISA 2026 CycloneDX 1.6 SBOMs (Ed25519 JSF), GNU ld --gc-sections OpenVEX proofs & Annex VII / Article 14 drafts locally from .elf/.map. Engineering readiness tool — not legal advice.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f4c81'/%3E%3Cpath d='M9 16l4.5 4.5L23 11' stroke='%23ffffff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta property="og:title" content="cra-stm32 — Offline Post-Build EU CRA Readiness CLI for STM32Cube">
+  <meta property="og:description" content="Generate post-build CycloneDX 1.6 SBOMs, positive-proof OpenVEX statements, and Annex VII / Article 14 drafts locally from STM32Cube builds. Engineering readiness tool — not legal advice.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://qeoo0.github.io/eu-cra-stm32/">
   <style>
@@ -19,7 +20,6 @@
       --muted: #475569;
       --border: #cbd5e1;
       --accent: #0f4c81;
-      --accent-soft: #e0eef9;
       --pass: #15803d;
       --pass-bg: #dcfce7;
       --fail: #b91c1c;
@@ -35,7 +35,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: var(--ink);
       background: var(--bg);
-      line-height: 1.55;
+      line-height: 1.58;
     }
     .disclaimer-bar {
       background: #1e293b;
@@ -43,29 +43,26 @@
       text-align: center;
       font-size: 0.85rem;
       padding: 0.55rem 1rem;
-      letter-spacing: 0.01em;
     }
     .disclaimer-bar strong { color: #fde68a; }
+    .disclaimer-bar a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
     header.hero {
       background: linear-gradient(135deg, #0b192c 0%, #0f4c81 100%);
       color: #ffffff;
-      padding: 3.5rem 1.25rem 3rem;
+      padding: 3rem 1.25rem 2.6rem;
     }
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-    }
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.2rem;
-    }
+    .container { max-width: 960px; margin: 0 auto; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.1rem; }
     .badge {
       display: inline-block;
       font-size: 0.78rem;
       font-weight: 600;
-      padding: 0.25rem 0.65rem;
+      padding: 0.22rem 0.62rem;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -78,103 +75,62 @@
     }
     header h1 {
       margin: 0 0 0.75rem;
-      font-size: clamp(1.85rem, 4vw, 2.75rem);
-      line-height: 1.15;
+      font-size: clamp(1.7rem, 3.6vw, 2.45rem);
+      line-height: 1.2;
     }
     header p.lead {
-      margin: 0 0 1.5rem;
-      max-width: 720px;
-      font-size: 1.08rem;
+      margin: 0 0 1.4rem;
+      max-width: 740px;
+      font-size: 1.03rem;
       color: #e2e8f0;
     }
-    .cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
     .btn {
       display: inline-block;
       text-decoration: none;
       font-weight: 600;
-      padding: 0.7rem 1.2rem;
+      padding: 0.65rem 1.15rem;
       border-radius: 6px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
-    .btn-primary {
-      background: #ffffff;
-      color: #0f4c81;
-    }
+    .btn-primary { background: #ffffff; color: #0f4c81; }
     .btn-secondary {
       background: transparent;
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.55);
     }
-    main {
-      padding: 2rem 1.25rem 3.5rem;
-    }
+    main { padding: 1.85rem 1.25rem 3rem; }
     section {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 1.5rem 1.65rem;
-      margin-bottom: 1.5rem;
+      padding: 1.45rem 1.6rem;
+      margin-bottom: 1.35rem;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     h2 {
       margin: 0 0 0.85rem;
-      font-size: 1.35rem;
+      font-size: 1.28rem;
       color: #0f172a;
       border-bottom: 1px solid #e2e8f0;
       padding-bottom: 0.45rem;
     }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 0.9rem;
-      margin-top: 0.75rem;
-    }
-    .metric {
-      background: var(--bg);
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 0.9rem 1rem;
-    }
-    .metric .num {
-      font-size: 1.55rem;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1.15;
-    }
-    .metric .label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 0.25rem;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-      margin-top: 0.5rem;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 0.5rem; }
     th, td {
       text-align: left;
-      padding: 0.55rem 0.65rem;
+      padding: 0.52rem 0.65rem;
       border-bottom: 1px solid #e2e8f0;
       vertical-align: top;
     }
-    th {
-      background: #f1f5f9;
-      font-weight: 600;
-      color: #1e293b;
-    }
+    th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
     .pill {
       display: inline-block;
-      padding: 0.15rem 0.48rem;
+      padding: 0.14rem 0.44rem;
       border-radius: 4px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
     }
     .pill.pass { background: var(--pass-bg); color: var(--pass); }
     .pill.fail { background: var(--fail-bg); color: var(--fail); }
@@ -182,13 +138,13 @@
     pre {
       background: var(--code-bg);
       color: var(--code-ink);
-      padding: 1rem 1.1rem;
+      padding: 0.95rem 1.1rem;
       border-radius: 6px;
       overflow-x: auto;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       line-height: 1.5;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      margin: 0.75rem 0;
+      margin: 0.7rem 0;
     }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -198,6 +154,7 @@
       border: 1px solid #dbe4ee;
       padding: 0.1rem 0.35rem;
       border-radius: 4px;
+      white-space: nowrap;
     }
     header.hero code,
     footer code,
@@ -206,35 +163,25 @@
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.28);
     }
-    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; }
-    .two-col {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 1.25rem;
-    }
+    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; white-space: pre; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.15rem; }
     .scope-box {
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      padding: 1rem 1.15rem;
+      padding: 0.95rem 1.1rem;
       background: #f8fafc;
     }
-    .scope-box h3 {
-      margin: 0 0 0.5rem;
-      font-size: 1rem;
-    }
-    .scope-box ul {
-      margin: 0;
-      padding-left: 1.2rem;
-      color: #334155;
-      font-size: 0.92rem;
-    }
+    .scope-box h3 { margin: 0 0 0.45rem; font-size: 0.98rem; }
+    .scope-box ul { margin: 0; padding-left: 1.2rem; color: #334155; font-size: 0.9rem; }
     .scope-box li { margin-bottom: 0.35rem; }
     .table-wrap { overflow-x: auto; }
+    ul.compact { margin: 0.4rem 0 0; padding-left: 1.25rem; font-size: 0.93rem; color: #334155; }
+    ul.compact li { margin-bottom: 0.42rem; }
     footer {
       background: #0f172a;
       color: #cbd5e1;
-      padding: 1.75rem 1.25rem;
-      font-size: 0.86rem;
+      padding: 1.65rem 1.25rem;
+      font-size: 0.85rem;
     }
     footer strong { color: #fde68a; }
     footer a { color: #93c5fd; }
@@ -242,190 +189,158 @@
 </head>
 <body>
   <div class="disclaimer-bar">
-    <strong>Engineering readiness tool — not legal advice.</strong> Outputs technical SBOM, OpenVEX, and Annex VII draft artifacts only; does not replace legal counsel or Notified Body conformity assessment.
-    &nbsp;|&nbsp; <a href="zh-CN.html" style="color:#93c5fd; text-decoration:none; font-weight:600;">简体中文</a>
+    <strong>Engineering readiness tool — not legal advice.</strong> Draft technical artifacts only; does not replace EU counsel or Notified Body assessment.
+    &nbsp;|&nbsp; <a href="zh-CN.html">简体中文</a>
   </div>
 
   <header class="hero">
     <div class="container">
       <div class="badges">
-        <span class="badge active">Article 14 ACTIVE since 11 Sep 2026</span>
+        <span class="badge active">Article 14 active: 11 Sep 2026</span>
         <span class="badge">Full EU CRA: 11 Dec 2027</span>
         <span class="badge">OJ C/2026/6013</span>
-        <span class="badge">Offline-First CLI · v0.3.0</span>
+        <span class="badge">Offline CLI · v0.4.0</span>
       </div>
-      <h1>CRA-Ready Evidence Directly From Your STM32Cube + FreeRTOS Build</h1>
+      <h1>Post-Build EU CRA Evidence for STM32Cube Firmware</h1>
       <p class="lead">
-        Stop feeding vendor package SBOMs that fail European audits. <code>cra-stm32</code> inspects your actual
-        <code>.elf</code>, <code>.bin</code>, <code>.map</code>, <code>.ioc</code>, and <code>compile_commands.json</code>
-        locally — zero cloud upload — to emit schema-valid, <strong>Ed25519 JSF-signed</strong> CycloneDX 1.6 SBOMs,
-        standalone OpenVEX reachability proofs, and Annex VII / Article 14 draft dossiers.
+        <code>cra-stm32</code> runs locally against your unstripped build <code>.elf</code>, shipping <code>.bin</code>,
+        linker <code>.map</code> (GNU ld, Keil MDK <code>armlink</code>, or IAR <code>ilinkarm</code>), and
+        <code>compile_commands.json</code> to emit CycloneDX 1.6 SBOMs, conservative OpenVEX v0.2.0 statements backed by
+        positive exclusion proofs, and Annex VII / Article 14 draft templates.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/qeoo0/eu-cra-stm32">View on GitHub</a>
-        <a class="btn btn-secondary" href="#quickstart">Run Local Quickstart</a>
-        <a class="btn btn-secondary" href="#benchmark">ST SBOM Benchmark (1/11 vs 12/12)</a>
+        <a class="btn btn-secondary" href="#quickstart">CLI Quickstart</a>
+        <a class="btn btn-secondary" href="#limitations">Known Limitations</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section id="proof">
-      <h2>Verified Against Real Compiled STM32 Firmware</h2>
+    <section id="sample-terminal">
+      <h2>What Real Output Looks Like (<code>v0.4.0</code>)</h2>
       <p>
-        Covers <strong>12 STM32 HAL families</strong> (<code>F0</code>, <code>F1</code>, <code>F4</code>, <code>F7</code>,
-        <code>G0</code>, <code>G4</code>, <code>H5</code>, <code>H7</code>, <code>L4</code>, <code>U5</code>,
-        <code>WB</code>, <code>WL</code>) plus FreeRTOS, Eclipse ThreadX, NetX Duo, lwIP, Mbed TLS, wolfSSL, MCUboot,
-        STM32Cube SBSFU, littlefs, Mongoose, zenoh-pico, coreJSON, FatFs, and LwRB.
+        Excerpt from scanning the compiled <code>stm32h7-can-sniffer</code> bootloader (<code>MCUboot 2.4.0</code> +
+        <code>Mbed TLS 3.6.5</code>) against the 35-CVE MITRE-verified core-stack rulebook:
       </p>
-      <div class="metrics">
-        <div class="metric">
-          <div class="num">18 / 18</div>
-          <div class="label">Linked components resolved across 5 real ELFs (<strong>0 <code>unknown</code></strong>)</div>
-        </div>
-        <div class="metric">
-          <div class="num">12 / 12</div>
-          <div class="label">Strict BSI TR-03183-2 &amp; CISA 2026 checks incl. JSF Ed25519 signature</div>
-        </div>
-        <div class="metric">
-          <div class="num">0 errors</div>
-          <div class="label">Validated offline against CycloneDX 1.6 + JSF 0.82 JSON Schema</div>
-        </div>
-        <div class="metric">
-          <div class="num">100% local</div>
-          <div class="label">Runs offline by default; never uploads proprietary firmware</div>
-        </div>
-      </div>
+<pre><code>$ cra-stm32 scan --elf boot.elf --bin boot.bin --map boot.map \
+    --compile-db build/bootloader/compile_commands.json --source-dir .
+
+BOOT (2 linked components, 10 matched advisories):
+  CVE-2026-25833  mbedtls  not_affected         [tu_not_compiled]           x509_crt.c absent
+  CVE-2026-25834  mbedtls  not_affected         [tu_not_compiled]           ssl_tls.c absent
+  CVE-2026-34875  mbedtls  not_affected         [tu_not_compiled]           psa_crypto_ffdh.c absent
+  CVE-2026-34877  mbedtls  not_affected         [tu_not_compiled]           ssl_tls.c absent
+  CVE-2026-16659  mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_SERIAL_RECOVERY absent (-g3)
+  CVE-2026-16663  mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_SERIAL_RECOVERY absent (-g3)
+  CVE-2026-16670  mcuboot  under_investigation  [unverified_symbol_absence] inline header helper (ecdsa.h)
+  CVE-2026-127915 mcuboot  under_investigation  [symbol_linked]             bootutil_tlv_iter_next linked
+  CVE-2026-128091 mcuboot  not_affected         [config_macro_disabled]     MCUBOOT_USE_TINYCRYPT absent (-g3)
+  CVE-2026-128092 mcuboot  under_investigation  [symbol_linked]             context_boot_go linked</code></pre>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:0;">
+        Notice that header/inline advisories (<code>CVE-2026-16670</code>) and linked functions
+        (<code>CVE-2026-127915</code>, <code>CVE-2026-128092</code>) stay <code>under_investigation</code> rather than
+        being silently dismissed.
+      </p>
     </section>
 
-    <section id="benchmark">
-      <h2>Empirical Benchmark: ST Official Package SBOM vs. Signed <code>cra-stm32</code></h2>
+    <section id="sdk-vs-postbuild">
+      <h2>Upstream SDK SBOMs (<code>pre-build</code>) vs. Firmware Build SBOMs (<code>post-build</code>)</h2>
       <p>
-        Measured with <code>cra-stm32 check-sbom</code> on STMicroelectronics' official
-        <code>STM32CubeF4 v1.29.0</code> SBOM (dated <code>2026-10-29</code>) versus the sanitized, JSF Ed25519-signed
-        showcase output (<code>examples/sample-output/sbom.cdx.json</code>) built from the compiled
-        <code>stm32h7-can-sniffer</code> CM7 Application firmware.
+        ST's <code>sbom_cdx.json</code> inside <code>STM32Cube</code> packages describes the upstream source SDK, not
+        your shipping binary. Comparing the two on a single score mixes lifecycle stages — an upstream SDK cannot know
+        your final <code>.bin</code> SHA-512, compiler flags, or release signature. Separately, three upstream CPE data
+        bugs break automated NVD lookups:
       </p>
-      <div class="table-wrap">
+      <ul class="compact">
+        <li><code>STM32CubeH7 v1.13.1</code> misspells both lwIP CPEs as <code>iwip_project:iwip:2.2.1</code> (silent zero-CVE lookup).</li>
+        <li><code>STM32CubeF4 v1.29.0</code> assigns Linux distro CPEs (<code>debian_package:liblwip-dev</code>, <code>debian_package:libjpeg-progs</code>) to bare-metal libraries.</li>
+        <li>Mbed TLS entries omit CPE and PURL in both CubeF4 and CubeH7; CubeF4 labels FreeRTOS as <code>a:amazon:freertos</code> instead of NVD's <code>o:amazon:freertos</code>.</li>
+      </ul>
+      <div class="table-wrap" style="margin-top:0.8rem;">
         <table>
           <thead>
             <tr>
-              <th>BSI TR-03183-2 v2.1.0 / CISA 2026 Check</th>
-              <th>ST <code>STM32CubeF4 v1.29.0</code></th>
-              <th><code>cra-stm32</code> Signed Output</th>
+              <th>Aspect</th>
+              <th>ST SDK <code>sbom_cdx.json</code> (<code>pre-build</code>)</th>
+              <th><code>cra-stm32</code> (<code>post-build</code>)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>bsi_spec_version_ge_1_6</code></td>
-              <td><span class="pill fail">FAIL</span> <code>1.5</code></td>
-              <td><span class="pill pass">PASS</span> <code>1.6</code> (official schema: 0 errs)</td>
+              <td>Component scope</td>
+              <td>Full SDK archive (~140 entries)</td>
+              <td>Only linked libraries resolved from <code>.elf</code> / <code>.map</code></td>
             </tr>
             <tr>
-              <td><code>bsi_author_contact_present</code></td>
-              <td><span class="pill fail">FAIL</span> no email / URL</td>
-              <td><span class="pill pass">PASS</span> author &amp; mfr contact</td>
+              <td>Binary hashes &amp; signature</td>
+              <td>None (no shipping binary yet)</td>
+              <td>SHA-512 on <code>.bin</code>/<code>.elf</code> + optional JSF Ed25519</td>
             </tr>
             <tr>
-              <td><code>bsi_root_sha512_present</code></td>
-              <td><span class="pill fail">FAIL</span> 0 hashes</td>
-              <td><span class="pill pass">PASS</span> SHA-512 on deployable bins</td>
+              <td>Lifecycle &amp; completeness</td>
+              <td>CycloneDX 1.5, no <code>lifecycles[]</code></td>
+              <td>CycloneDX 1.6, <code>post-build</code>, <code>compositions[]</code></td>
             </tr>
             <tr>
-              <td><code>bsi_components_supplier_contact</code></td>
-              <td><span class="pill fail">FAIL</span> 0 / 140</td>
-              <td><span class="pill pass">PASS</span> 9 / 9</td>
+              <td>CPE hygiene</td>
+              <td><span class="pill fail">BUGS</span> <code>iwip</code> typo, <code>debian_package:*</code></td>
+              <td><span class="pill pass">CLEAN</span> verified upstream CPEs</td>
             </tr>
             <tr>
-              <td><code>bsi_components_spdx_licenses</code></td>
-              <td><span class="pill fail">FAIL</span> 76 / 140</td>
-              <td><span class="pill pass">PASS</span> 9 / 9 (no root license bleed)</td>
-            </tr>
-            <tr>
-              <td><code>bsi_file_properties_present</code></td>
-              <td><span class="pill fail">FAIL</span> missing <code>bsi:component:*</code></td>
-              <td><span class="pill pass">PASS</span> root &amp; all components</td>
-            </tr>
-            <tr>
-              <td><code>bsi_dependency_graph_complete_refs</code></td>
-              <td><span class="pill fail">FAIL</span> 7 / 141</td>
-              <td><span class="pill pass">PASS</span> 10 / 10</td>
-            </tr>
-            <tr>
-              <td><code>bsi_compositions_declared</code></td>
-              <td><span class="pill fail">FAIL</span> 0 entries</td>
-              <td><span class="pill pass">PASS</span> <code>incomplete_first_party_only</code></td>
-            </tr>
-            <tr>
-              <td><code>bsi_no_embedded_vulnerabilities</code></td>
-              <td><span class="pill pass">PASS</span> 0</td>
-              <td><span class="pill pass">PASS</span> 0 (separate OpenVEX)</td>
-            </tr>
-            <tr>
-              <td><code>cisa_generation_context_present</code></td>
-              <td><span class="pill fail">FAIL</span> missing lifecycle</td>
-              <td><span class="pill pass">PASS</span> <code>post-build</code></td>
-            </tr>
-            <tr>
-              <td><code>quality_no_suspicious_distro_cpes</code></td>
-              <td><span class="pill fail">FAIL</span> 3× <code>debian_package:*</code></td>
-              <td><span class="pill pass">PASS</span> 0 (verified upstream CPEs)</td>
-            </tr>
-            <tr>
-              <td><code>cisa_author_signature_present</code> (<code>--strict</code>)</td>
-              <td><span class="pill warn">UNSIGNED</span></td>
-              <td><span class="pill pass">PASS</span> JSF 0.82 Ed25519</td>
-            </tr>
-            <tr>
-              <td><strong>Required Checks Passed</strong></td>
-              <td><span class="pill fail">1 / 11</span> (exit <code>1</code>)</td>
-              <td><span class="pill pass">12 / 12</span> (<code>--strict</code>, exit <code>0</code>)</td>
+              <td>Vulnerability / reachability</td>
+              <td>Not included</td>
+              <td>Separate OpenVEX v0.2.0 (35-CVE core rulebook + opt-in NVD)</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:0.86rem; color:var(--muted); margin-top:0.75rem;">
-        Additional finding in <code>STM32CubeH7 v1.13.1</code>: both lwIP CPE entries contain a vendor/product typo
-        (<code>cpe:2.3:a:iwip_project:iwip:2.2.1</code> instead of <code>lwip_project:lwip</code>), and both Mbed TLS
-        entries in CubeF4/CubeH7 omit CPE and PURL entirely.
-      </p>
     </section>
 
-    <section id="shadow-trees">
-      <h2>Why Source Scanners Fail on Real STM32 Repos</h2>
-      <p>
-        In <code>stm32h7-can-sniffer</code>, a single repository simultaneously contains <strong>three</strong> copies of
-        Mbed TLS (<code>2.16.2</code>, <code>3.0.0</code>, <code>3.6.5</code>), <strong>two</strong> copies of FreeRTOS
-        (<code>10.3.1</code>, <code>11.1.0</code>), and <strong>two</strong> copies of lwIP (<code>2.1.2</code>, <code>2.2.2</code>).
-        <code>cra-stm32</code> eliminates shadow-tree false positives using strict 4-tier provenance precedence:
-      </p>
-      <p>
-        <code>dwarf-macro (.elf)</code> &rarr; <code>compile-db-header</code> &rarr; <code>ioc-metadata</code> &rarr; <code>source-fallback</code>
-      </p>
-      <p>
-        For Article 14 incident response (already active since <strong>11 September 2026</strong>),
-        <code>cra-stm32 triage</code> inspects GNU ld <code>--gc-sections</code> discarded sections in your <code>.map</code>
-        file to prove whether vulnerable symbols (for example <code>mbedtls_aes_xts_init</code> or <code>zepif_init</code>)
-        were actually linked into the shipped binary or stripped at link time.
-      </p>
+    <section id="capabilities">
+      <h2>Focused Technical Scope</h2>
+      <div class="two-col">
+        <div class="scope-box">
+          <h3>Multi-Toolchain Linker <code>.map</code> Support</h3>
+          <ul>
+            <li><strong>GNU ld</strong> (<code>arm-none-eabi-gcc</code>): archives, single-line &amp; wrapped <code>--gc-sections</code>, global symbols.</li>
+            <li><strong>Keil MDK <code>armlink</code></strong>: ARMCC v5 (<code>i.fn</code>) &amp; ARMClang v6 (<code>.text.fn</code>) unused-section removals and <code>Image Symbol Table</code>.</li>
+            <li><strong>IAR EWARM <code>ilinkarm</code></strong>: <code>MODULE SUMMARY</code>, <code>ENTRY LIST</code>, and optional <code>--log unused_fragments</code>.</li>
+          </ul>
+        </div>
+        <div class="scope-box">
+          <h3>Core Rulebook Tiers</h3>
+          <ul>
+            <li><strong><code>deep-vex</code> (35 MITRE-verified CVEs)</strong>: <code>FreeRTOS-Kernel</code> (9), <code>lwIP</code> (8), <code>Mbed TLS</code> (12), <code>MCUboot</code> (6) with <code>source_files</code>, <code>config_guards</code>, and <code>may_inline</code> flags.</li>
+            <li><strong><code>sbom-only</code></strong>: 12 STM32 HAL families + 11 auxiliary libraries (ThreadX, NetX Duo, wolfSSL, Mongoose, SBSFU, littlefs, etc.) — pair with <code>--online</code> NVD sync or vendor PSIRT feeds.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="limitations">
+      <h2>Known Limitations</h2>
+      <ul class="compact">
+        <li><strong>Unstripped ELF required by default</strong>: MCUs flash <code>.bin</code>/<code>.hex</code>, so retain the unstripped build-stage <code>.elf</code> in CI. Passing a stripped ELF fails unless <code>--allow-stripped</code> is given (sets <code>aggregate: "incomplete"</code> and disables auto <code>not_affected</code>).</li>
+        <li><strong>Not a complete CVE database</strong>: Only 35 curated CVEs ship offline across 4 core libraries. Supplement with <code>--online</code> NVD API v2 and vendor PSIRT advisories.</li>
+        <li><strong>Static libs built without <code>-g</code> &amp; LTO</strong>: Without <code>compile_commands.json</code>, DWARF <code>.debug_info</code> omits translation units from <code>-O3</code> archives with no debug info (so <code>tu_not_compiled</code> is withheld for that component). LTO disables linker-discard proofs.</li>
+        <li><strong>No binary disassembly / call-graph analysis</strong>: Does not analyze indirect function pointers or prove runtime exploitability.</li>
+        <li><strong>Default IAR maps</strong>: Without <code>--log unused_fragments</code>, IAR maps supply symbol/module inventories only, not discard proofs.</li>
+        <li><strong>Organizational checks stay <code>MANUAL</code></strong>: YAML booleans alone (<code>has_factory_reset</code>, <code>has_cvd_policy</code>) never yield automated <code>PASS</code> unless concrete files (e.g., <code>SECURITY.md</code>) exist.</li>
+      </ul>
     </section>
 
     <section id="quickstart">
-      <h2>4-Command Local Quickstart</h2>
-      <p>Requires Python &ge; 3.10 (runtime deps: <code>click</code>, <code>PyYAML</code>) and <code>binutils-arm-none-eabi</code>. Signing works with <code>cryptography</code> or the built-in <code>openssl</code> fallback.</p>
-<pre><code># 1. Install locally
-pip install -e ".[sign]"
-
-# 2. Generate a project manifest &amp; Ed25519 signing key (never commit .keys/)
+      <h2>Local Quickstart</h2>
+      <p>Requires Python &ge; 3.10 (<code>click</code>, <code>PyYAML</code>) and <code>binutils-arm-none-eabi</code>. Signing supports <code>cryptography</code> or built-in <code>openssl</code> fallback.</p>
+<pre><code>pip install -e ".[sign]"
 cra-stm32 init-config --out cra-stm32.yaml
 cra-stm32 keygen --out-dir .keys --name sbom-ed25519
 
-# 3. Scan build artifacts offline, sign SBOM &amp; export Annex VII / Article 14 drafts
 cra-stm32 scan \
   --elf build/firmware.elf \
   --bin build/firmware-signed.bin \
   --map build/firmware.map \
-  --ioc project.ioc \
   --compile-db build/compile_commands.json \
   --source-dir . \
   --config cra-stm32.yaml \
@@ -433,52 +348,18 @@ cra-stm32 scan \
   --dossier \
   --out-dir cra-out
 
-# 4. Verify signature (12/12 strict) &amp; run instant Article 14 symbol triage
 cra-stm32 verify-sbom cra-out/sbom.cdx.json --public-key .keys/sbom-ed25519.pub.pem
 cra-stm32 check-sbom --strict cra-out/sbom.cdx.json
-cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-2026-49300</code></pre>
-      <p style="font-size:0.9rem; color:var(--muted);">
-        Need live NVD checks? Run opt-in <code>cra-stm32 sync-cves --sbom cra-out/sbom.cdx.json</code> or pass
-        <code>--online</code> to <code>scan</code>. Default scans remain 100% offline and deterministic.
-      </p>
-    </section>
-
-    <section id="scope">
-      <h2>Transparent Scope Boundary</h2>
-      <div class="two-col">
-        <div class="scope-box">
-          <h3>What <code>cra-stm32</code> Delivers</h3>
-          <ul>
-            <li>Post-build CycloneDX 1.6 SBOMs with SHA-512 image hashes &amp; official schema validation</li>
-            <li>Standalone OpenVEX v0.2.0 files backed by ELF + GNU ld <code>.map</code> evidence</li>
-            <li>Annex I (13 Part I + 8 Part II) engineering readiness checks &amp; static config audits</li>
-            <li>Pre-filled Annex VII technical file draft, Article 14 24h/72h/14d reporting fact sheet, and <code>SECURITY.md</code> / <code>security.txt</code> template</li>
-            <li>Guidance reminders aligned with EU OJ <code>Communication C/2026/6013</code></li>
-          </ul>
-        </div>
-        <div class="scope-box">
-          <h3>What It Explicitly Does NOT Replace</h3>
-          <ul>
-            <li>Legal advice or regulatory interpretation by EU counsel</li>
-            <li>Signed Annex V EU Declaration of Conformity (manufacturer responsibility)</li>
-            <li>Notified Body conformity assessment (Module B+C / H where required for Class I/II/Critical)</li>
-            <li>Physical/production checks (RDP lock, SWD fuse, factory provisioning, penetration testing)</li>
-            <li>Automated warranty of freedom from unknown or unmapped vulnerabilities</li>
-          </ul>
-        </div>
-      </div>
+cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-2026-25833</code></pre>
     </section>
   </main>
 
   <footer>
     <div class="container">
-      <p style="margin:0 0 0.4rem;">
-        <strong>Engineering readiness tool — not legal advice.</strong>
-      </p>
+      <p style="margin:0 0 0.4rem;"><strong>Engineering readiness tool — not legal advice.</strong></p>
       <p style="margin:0; font-size:0.82rem; color:#94a3b8;">
-        References: Regulation (EU) 2024/2847 (EU Cyber Resilience Act) · Commission Guidance
-        <code>Communication C/2026/6013</code> (17 Nov 2026, originally <code>C(2026) 5252 final</code>) ·
-        BSI TR-03183-2 v2.1.0 · CISA 2026 Minimum Elements for SBOM.
+        References: Regulation (EU) 2024/2847 · <code>Communication C/2026/6013</code> · BSI TR-03183-2 v2.1.0 · CISA 2026 ·
+        <a href="https://github.com/qeoo0/eu-cra-stm32">GitHub</a>
       </p>
     </div>
   </footer>

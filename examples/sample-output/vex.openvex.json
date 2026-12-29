@@ -2,14 +2,14 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://example.invalid/vex/stm32h7-industrial-gateway-fw-1.0.0",
   "author": "security@example-industrial.invalid",
-  "timestamp": "2026-12-29T08:47:32Z",
+  "timestamp": "2026-12-29T13:28:14Z",
   "version": 1,
-  "tooling": "cra-stm32/0.3.0",
+  "tooling": "cra-stm32/0.4.0",
   "statements": [
     {
       "vulnerability": {
-        "name": "CVE-2020-22283",
-        "description": "Buffer overflow in icmp6_send_response_with_addrs_and_netif() (ST SA0037)."
+        "name": "CVE-2026-77234",
+        "description": "Improper input validation on MPU-enabled ports allowing unprivileged tasks to execute in privileged kernel context."
       },
       "products": [
         {
@@ -24,7 +24,91 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (icmp6_send_response_with_addrs_and_netif) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines configENABLE_MPU=0.",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-77235",
+        "description": "Missing privilege verification in secure context cleanup handler causing potential secure-world UAF."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable source file(s) (secure_context.c) not present in compiled translation units (compile_commands.json).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-77236",
+        "description": "Missing minimum size validation in secure context allocation allowing secure-world heap metadata corruption."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable source file(s) (secure_context.c) not present in compiled translation units (compile_commands.json).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-77237",
+        "description": "Missing queue-set type validation in xQueueAddToSet() on MPU-enabled ports with configUSE_QUEUE_SETS=1."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines configENABLE_MPU=0.",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2020-22283",
+        "description": "Buffer overflow in icmp6_send_response_with_addrs_and_netif() when sending ICMPv6 error responses (ST SA0037)."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines LWIP_IPV6=0.",
       "justification": "vulnerable_code_not_present"
     },
     {
@@ -45,13 +129,13 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (zepif_linkoutput) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines LWIP_IPV6=0.",
       "justification": "vulnerable_code_not_present"
     },
     {
       "vulnerability": {
         "name": "CVE-2026-87121",
-        "description": "Out-of-bounds write in lwIP MQTT client incoming packet parsing."
+        "description": "Out-of-bounds write in lwIP MQTT client incoming packet parsing (CISA ICSA-26-265-01)."
       },
       "products": [
         {
@@ -66,13 +150,13 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (mqtt_parse_incoming, mqtt_client_connect, mqtt_tcp_recv_cb) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Vulnerable source file(s) (mqtt.c) not present in compiled translation units (compile_commands.json).",
       "justification": "vulnerable_code_not_present"
     },
     {
       "vulnerability": {
         "name": "CVE-2026-91018",
-        "description": "Double free in lwIP 6LoWPAN handling."
+        "description": "Double free in lwIP 6LoWPAN handling (CISA ICSA-26-265-02)."
       },
       "products": [
         {
@@ -87,13 +171,13 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (lowpan6_input, lowpan6_output) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines LWIP_IPV6=0.",
       "justification": "vulnerable_code_not_present"
     },
     {
       "vulnerability": {
         "name": "CVE-2026-8836",
-        "description": "Vulnerability in lwIP SNMPv3 agent processing."
+        "description": "Vulnerability in snmp_parse_inbound_frame() in src/apps/snmp/snmp_msg.c."
       },
       "products": [
         {
@@ -108,13 +192,13 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (snmpv3_get_user, snmp_init) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Feature disabled by configuration guard: Macro LWIP_SNMP is absent from ELF .debug_macro (-g3 build).",
       "justification": "vulnerable_code_not_present"
     },
     {
       "vulnerability": {
         "name": "CVE-2026-133944",
-        "description": "Out-of-bounds read in dns_compare_name() invoked by dns_recv()."
+        "description": "Out-of-bounds read in dns_compare_name() (src/core/dns.c) when LWIP_DNS is enabled."
       },
       "products": [
         {
@@ -129,7 +213,7 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Vulnerable symbol(s) (dns_compare_name, dns_recv) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "impact_statement": "Feature disabled by configuration guard: DWARF .debug_macro defines LWIP_DNS=0.",
       "justification": "vulnerable_code_not_present"
     }
   ]

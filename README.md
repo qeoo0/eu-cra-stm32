@@ -8,158 +8,124 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![CycloneDX 1.6](https://img.shields.io/badge/CycloneDX-1.6%20%2B%20JSF%20Ed25519-0f4c81.svg)](docs/en/03-sbom-and-vex-spec.md)
 
-> **Disclaimer: Engineering readiness tool — not legal advice.**
-> This repository and the `cra-stm32` CLI produce engineering artifacts (CycloneDX 1.6 SBOMs, JSF 0.82 Ed25519 signatures, standalone OpenVEX v0.2.0 documents, configuration findings, and Annex VII / Article 14 draft reports). They do **not** constitute legal advice, regulatory certification, a Declaration of Conformity, or a presumption of conformity under Regulation (EU) 2024/2847 (EU Cyber Resilience Act).
+> **Engineering readiness tool — not legal advice.**
+> `cra-stm32` generates technical draft artifacts (CycloneDX 1.6 SBOMs, JSF 0.82 Ed25519 signatures, standalone OpenVEX v0.2.0 statements, static configuration findings, and Annex VII / Article 14 draft templates). It does **not** constitute legal advice, a Declaration of Conformity, Notified Body assessment, or presumption of conformity under Regulation (EU) 2024/2847 (EU Cyber Resilience Act).
 
-Local-first, offline-by-default CLI readiness toolkit and real-firmware testbed for **bare-metal ARM Cortex-M** projects built with **STM32CubeIDE**, **STM32CubeMX**, **CMake**, or **Make** (`STM32Cube` + `FreeRTOS`, `Eclipse ThreadX`, `NetX Duo`, `lwIP`, `Mbed TLS`, `wolfSSL`, `MCUboot`, `STM32Cube SBSFU`, `littlefs`). Generates **BSI TR-03183-2 v2.1.0** & **CISA 2026** aligned CycloneDX 1.6 SBOMs, standalone OpenVEX reachability proofs from **GNU ld linker map** (`--gc-sections`) discarded sections, and **Article 14** / Annex VII drafts under the **EU Cyber Resilience Act (CRA, Regulation (EU) 2024/2847)**.
+Offline-first CLI for **STM32Cube** bare-metal Cortex-M firmware projects built with **GCC (`arm-none-eabi`)**, plus linker `.map` parsing for **Keil MDK (`armlink`)** and **IAR EWARM (`ilinkarm`)**. Produces post-build CycloneDX 1.6 SBOMs aligned with BSI TR-03183-2 v2.1.0 / CISA 2026, conservative OpenVEX v0.2.0 triage backed by positive exclusion evidence, and Annex VII / Article 14 draft files.
 
-- **Live Website / 在线展示页**: <https://qeoo0.github.io/eu-cra-stm32/> ([简体中文](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html))
-- **Article 14 reporting has been ACTIVE since 11 September 2026** (including legacy products per Article 69(3)).
-- **Commission Guidance OJ reference**: `Communication C/2026/6013` (17 Nov 2026, originally `C(2026) 5252 final`).
-- **Full CRA applicability**: 11 December 2027.
-
----
-
-## Why `cra-stm32`? (`1/11` vs `12/12 --strict`)
-
-Measured with `cra-stm32 check-sbom` on ST's official `STM32CubeF4 v1.29.0` package SBOM versus the sanitized, JSF Ed25519-signed output at [`examples/sample-output/sbom.cdx.json`](examples/sample-output/sbom.cdx.json) (`stm32h7-can-sniffer` CM7 App: 3 `.bin` images + `.elf` + 6 linked libraries):
-
-| Check (BSI TR-03183-2 v2.1.0 / CISA 2026) | ST `stm32cubef4_sbom_cdx.json` | `examples/sample-output/sbom.cdx.json` |
-| :--- | :---: | :---: |
-| `bsi_spec_version_ge_1_6` | **FAIL** (`1.5`) | **PASS** (`1.6`, official schema: 0 errs) |
-| `bsi_author_contact_present` | **FAIL** | **PASS** |
-| `bsi_root_sha512_present` | **FAIL** | **PASS** |
-| `bsi_components_supplier_contact` | **FAIL** (`0/140`) | **PASS** (`9/9`) |
-| `bsi_components_spdx_licenses` | **FAIL** (`76/140`) | **PASS** (`9/9`) |
-| `bsi_file_properties_present` | **FAIL** | **PASS** |
-| `bsi_dependency_graph_complete_refs` | **FAIL** (`7/141`) | **PASS** (`10/10`) |
-| `bsi_compositions_declared` | **FAIL** (`0`) | **PASS** (`incomplete_first_party_only`) |
-| `bsi_no_embedded_vulnerabilities` | **PASS** (`0`) | **PASS** (`0`) |
-| `cisa_generation_context_present` | **FAIL** | **PASS** (`post-build`) |
-| `quality_no_suspicious_distro_cpes` | **FAIL** (`3` `debian_package:*` CPEs) | **PASS** (`0`) |
-| `cisa_author_signature_present` (`--strict`) | *UNSIGNED* | **PASS** (JSF 0.82 Ed25519) |
-| **Required Checks Passed** | **`1 / 11`** (exit `1`) | **`12 / 12`** (`--strict`, exit `0`) |
+- **Website**: <https://qeoo0.github.io/eu-cra-stm32/> ([简体中文](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html))
+- **Timeline**: Article 14 vulnerability reporting active since **11 September 2026** (including legacy products per Article 69(3)); full CRA applicability on **11 December 2027**.
+- **Guidance reference**: `Communication C/2026/6013` (OJ 17 Nov 2026, originally `C(2026) 5252 final`).
 
 ---
 
-## Quickstart (`cra-stm32` v0.3.0)
+## Why Upstream SDK SBOMs Cannot Replace Firmware Build SBOMs
 
-### Install
+ST ships `sbom_cdx.json` with `STM32Cube` firmware packages. Those files are **`pre-build` SDK inventories**, not `post-build` product SBOMs. Comparing them on a single pass/fail scorecard mixes two different lifecycle stages — an upstream SDK package cannot carry the SHA-512 hash, signing key, or compiler dead-code choices of a downstream manufacturer's shipping `.bin`.
+
+In practice, teams need both layers:
+
+1. **Lifecycle gap (expected)**: `STM32CubeF4 v1.29.0` (`2026-10-29`) is CycloneDX `1.5`, omits deployment hashes, lacks `post-build` lifecycle context, has no manufacturer contact, and covers the entire SDK tree rather than the subset linked into your binary.
+2. **Upstream CPE hygiene bugs (unexpected — affects NVD matching)**:
+   - `STM32CubeH7 v1.13.1` misspells both lwIP CPEs as `cpe:2.3:a:iwip_project:iwip:2.2.1` (`iwip`, not `lwip`), causing automated NVD queries to silently return zero matches.
+   - `STM32CubeF4 v1.29.0` assigns Linux distro CPEs (`debian_package:liblwip-dev`, `debian_package:libjpeg-progs`) to bare-metal libraries.
+   - Mbed TLS entries in both CubeF4 and CubeH7 omit CPE and PURL entirely; CubeF4 lists FreeRTOS as `a:amazon:freertos` instead of NVD's OS CPE type `o:amazon:freertos`.
+
+See [docs/en/05-st-sbom-gap-benchmark.md](docs/en/05-st-sbom-gap-benchmark.md) for the exact breakdown.
+
+---
+
+## Core Capabilities (`v0.4.0`)
+
+- **Post-build SBOM generation**: Emits schema-valid CycloneDX 1.6 JSON (no embedded `vulnerabilities[]`, `post-build` lifecycle, SHA-512 on `.bin`/`.elf` images, independent component SPDX licenses, complete `dependencies[]`, `compositions[]`, optional JSF 0.82 Ed25519 signature via `cryptography` or `openssl` CLI fallback).
+- **Shadow-tree-immune version resolution**: `dwarf-macro (.debug_macro)` → `compile-db-header` / `dwarf-cu-header (.debug_info, works with -g2)` → `ioc-metadata` → `source-fallback`. Tested across 4 compiled STM32 repos (5 ELFs) where repos carry 2–3 simultaneous copies of Mbed TLS, FreeRTOS, and lwIP.
+- **Multi-toolchain linker `.map` parser**:
+  - **GNU ld** (`arm-none-eabi-gcc`): archive members, single-line & wrapped `--gc-sections` discarded sections, `/tmp/cc*.o` handling, linked object paths, and global symbols.
+  - **Keil MDK `armlink`**: ARMCC v5 (`i.fn`) and ARMClang v6 (`.text.fn`) `Removing Unused input sections from the image`, `Image Symbol Table`, and `Memory Map`.
+  - **IAR EWARM `ilinkarm`**: `*** MODULE SUMMARY`, `*** ENTRY LIST` (with `0x0800'0241` digit separators), and optional `--log unused_fragments`.
+- **Conservative OpenVEX v0.2.0 policy (Article 14)**:
+  - Automatic `not_affected` is emitted **only** with positive proof:
+    1. `config_macro_disabled` — guard macro defined `0`, explicitly `#undef`'d, absent from standalone config header, or absent from `-g3` `.debug_macro`;
+    2. `tu_not_compiled` — vulnerable `.c` file absent from `compile_commands.json` (or from `.debug_info` when core component TUs are present and LTO is off);
+    3. `linker_gc_discarded` — **all** listed vulnerable symbols recorded as discarded in the linker `.map`, with `may_inline: false` and no LTO.
+  - Bare `.symtab` absence, header/inline CVEs (`may_inline: true`), LTO builds, and stripped binaries remain **`under_investigation`**.
+  - Human-reviewed sign-offs live in `cra-stm32.yaml` under `vex_overrides` and always take precedence.
+- **Focused, MITRE-verified core-stack rulebook (`stm32_cves.json` v2.0)**:
+  - **35 `PUBLISHED` CVEs** verified live against MITRE CVE Services API (`cveawg.mitre.org`) with `source_files`, `config_guards`, `may_inline`, CVSS scores, and upstream advisory/commit links:
+    - `FreeRTOS-Kernel` (9) · `lwIP` (8) · `Mbed TLS` (12) · `MCUboot` (6)
+  - Other cataloged components (`STM32 HAL`, `ThreadX`, `NetX Duo`, `wolfSSL`, `Mongoose`, `zenoh-pico`, `coreJSON`, `FatFs`, `littlefs`, `LwRB`, `SBSFU`) are explicitly marked **`sbom-only`** in offline mode; use `--online` (NVD API v2 CPE sync) or vendor PSIRT feeds for advisories.
+
+---
+
+## Known Limitations
+
+Be aware of these boundaries before relying on `cra-stm32` in release engineering:
+
+1. **Requires unstripped build-stage ELF by default**: MCU devices flash `.bin`/`.hex`, not `.elf`, so CI builds should retain the unstripped `.elf`/`.axf`/`.out` alongside the shipping `.bin`. Passing a stripped ELF fails with a non-zero exit unless `--allow-stripped` is set (which downgrades `compositions[].aggregate` to `incomplete` and disables all automatic `not_affected` verdicts).
+2. **Offline rulebook is NOT a complete CVE database**: `stm32_cves.json` covers 35 curated CVEs across 4 core libraries (`FreeRTOS-Kernel`, `lwIP`, `Mbed TLS`, `MCUboot`) to power symbol/macro reachability rules. Always supplement with `--online` NVD API v2 queries, ST PSIRT advisories, and internal vulnerability tracking.
+3. **Static libraries without `-g` / LTO builds**: If a static archive (e.g., `libfreertos_kernel.a`) was built with `-O3 -DNDEBUG` without `-g`, DWARF `.debug_info` omits its translation units. Pass `compile_commands.json` for complete TU coverage; without it, `tu_not_compiled` refuses to fire for that component. Under `-flto`, linker-discard proofs are disabled automatically.
+4. **No binary disassembly or call-graph analysis**: OpenVEX reachability checks linker symbols, compiled TUs, and `#define` configuration guards — it does not prove runtime exploitability or analyze indirect function pointers.
+5. **Default IAR maps omit unused fragments**: Unless IAR builds pass `--log unused_fragments`, `ilinkarm` `.map` files provide global symbol and module inventories without discarded-section proof records.
+6. **Organizational CRA checks remain `MANUAL`**: YAML flags (`has_factory_reset`, `has_cvd_policy`) do not turn organizational requirements into automated `PASS` results unless concrete artifacts (e.g., `SECURITY.md` / `.well-known/security.txt`) exist in `source_dir`.
+
+---
+
+## Quickstart (`cra-stm32` v0.4.0)
 
 ```bash
 git clone https://github.com/qeoo0/eu-cra-stm32.git
 cd eu-cra-stm32
-pip install -e ".[sign]"    # runtime deps: click + PyYAML; optional cryptography (or built-in openssl fallback)
-cra-stm32 --version
+pip install -e ".[sign]"    # runtime deps: click + PyYAML; optional cryptography (openssl fallback included)
+cra-stm32 --version         # cra-stm32, version 0.4.0
 ```
 
 Requires `arm-none-eabi-readelf` and `arm-none-eabi-nm` (`binutils-arm-none-eabi` on Ubuntu/Debian).
 
-### 1. Create manifest & Ed25519 signing key
-
 ```bash
+# 1. Create manifest (includes vex_auto_not_affected and vex_overrides) & Ed25519 key
 cra-stm32 init-config --out cra-stm32.yaml
-cra-stm32 keygen --out-dir .keys --name sbom-ed25519   # NEVER commit .keys/ or *.priv.pem
-```
+cra-stm32 keygen --out-dir .keys --name sbom-ed25519   # NEVER commit .keys/
 
-### 2. Scan STM32 build artifacts, sign SBOM & export dossier (offline default)
-
-```bash
+# 2. Scan unstripped build ELF + shipping .bin(s) + .map (offline default)
 cra-stm32 scan \
-  --elf path/to/firmware.elf \
-  --bin path/to/firmware.bin \
-  --bin path/to/firmware-signed.bin \
-  --map path/to/firmware.map \
-  --ioc path/to/project.ioc \
-  --compile-db path/to/compile_commands.json \
-  --source-dir path/to/project \
+  --elf build/firmware.elf \
+  --bin build/firmware-signed.bin \
+  --map build/firmware.map \
+  --compile-db build/compile_commands.json \
+  --source-dir . \
   --config cra-stm32.yaml \
   --sign-key .keys/sbom-ed25519.priv.pem \
-  --key-id release-2026-q4 \
   --dossier \
   --out-dir cra-out
-```
 
-### 3. Verify signature & validate CycloneDX 1.6 SBOMs
+# Optional stricter / fallback flags:
+#   --no-auto-not-affected   only human vex_overrides emit not_affected
+#   --allow-stripped         degraded scan when .symtab was stripped (aggregate=incomplete)
+#   --online                 merge live NVD API v2 CPE matches (kept under_investigation)
 
-```bash
+# 3. Verify Ed25519 signature & BSI/CISA SBOM checks
 cra-stm32 verify-sbom examples/sample-output/sbom.cdx.json
 cra-stm32 check-sbom --strict examples/sample-output/sbom.cdx.json
-cra-stm32 check-sbom testbed/reference/stm32cubef4_sbom_cdx.json
-```
 
-### 4. Instant Article 14 symbol / CVE triage
-
-```bash
+# 4. Article 14 symbol / CVE triage (use a verified rulebook ID such as CVE-2026-25833 or CVE-2020-22284)
 cra-stm32 triage \
   --elf path/to/bootloader.elf \
   --map path/to/bootloader.map \
   --symbol mbedtls_aes_init \
   --symbol mbedtls_aes_xts_init \
-  --cve CVE-2026-49300
+  --cve CVE-2026-25833
 ```
-
-### 5. Optional live NVD API v2 advisory sync (opt-in only)
-
-```bash
-cra-stm32 sync-cves --sbom cra-out/sbom.cdx.json
-cra-stm32 scan --elf firmware.elf --map firmware.map --online --out-dir cra-out
-```
-
----
-
-## Supported STM32 Ecosystem (v0.3.0)
-
-- **12 STM32 HAL families**: `F0`, `F1`, `F4`, `F7`, `G0`, `G4`, `H5`, `H7`, `L4`, `U5`, `WB`, `WL`
-- **15 RTOS / networking / TLS / boot / storage libraries**: `FreeRTOS-Kernel`, `CMSIS-RTOS2`, `Eclipse ThreadX`, `Eclipse NetX Duo`, `lwIP`, `Mbed TLS`, `wolfSSL`, `Mongoose`, `MCUboot`, `STM32Cube SBSFU`, `zenoh-pico`, `coreJSON`, `FatFs`, `littlefs`, `LwRB`
-- **Verified real testbed**: 4 compiled STM32 repos (5 ELFs), **18/18 linked components resolved (0 `unknown`)**
-
-## Engineering Design Principles
-
-1. **Offline-first & local-only by default**: Runs locally or in CI without uploading proprietary firmware; network calls happen only on explicit `--online` or `sync-cves`.
-2. **Minimal runtime footprint**: Strictly `click` + `PyYAML`, with stdlib HTTP (`urllib`) and automatic `openssl` CLI fallback for Ed25519 signing.
-3. **Strict standards separation**: CycloneDX 1.6 SBOMs contain zero embedded `vulnerabilities[]`; reachability findings live in standalone OpenVEX v0.2.0.
-4. **Honest legal boundary**: Every output and document carries **`Engineering readiness tool — not legal advice.`**
 
 ---
 
 ## Documentation (`docs/en/` & `docs/zh-CN/`)
 
-See [docs/README.md](docs/README.md) for the full bilingual index:
-
 - [01 — Architecture & Ecosystem](docs/en/01-architecture-and-ecosystem.md) ([中文](docs/zh-CN/01-architecture-and-ecosystem.md))
 - [02 — EU CRA Regulatory Map](docs/en/02-cra-regulatory-map.md) ([中文](docs/zh-CN/02-cra-regulatory-map.md))
 - [03 — SBOM & VEX Specification](docs/en/03-sbom-and-vex-spec.md) ([中文](docs/zh-CN/03-sbom-and-vex-spec.md))
 - [04 — Testbed Inventory](docs/en/04-testbed-inventory.md) ([中文](docs/zh-CN/04-testbed-inventory.md))
-- [05 — ST Official SBOM Gap Benchmark](docs/en/05-st-sbom-gap-benchmark.md) ([中文](docs/zh-CN/05-st-sbom-gap-benchmark.md))
-- [Sample Output Showcase](examples/sample-output/README.md) · [Static Site](site/index.html) ([中文](site/zh-CN.html))
-
----
-
-## Repository Layout
-
-```text
-eu-cra-stm32/
-├── README.md / README.zh-CN.md           # Bilingual overview
-├── LICENSE                               # Apache License 2.0
-├── SECURITY.md                           # Bilingual CVD policy
-├── CONTRIBUTING.md                       # Bilingual contributor guide
-├── CHANGELOG.md                          # Bilingual release notes
-├── pyproject.toml                        # Package metadata (v0.3.0)
-├── .github/
-│   ├── workflows/ci.yml                  # Python 3.10/3.12 CI + strict signed checks
-│   └── ISSUE_TEMPLATE/                   # Bilingual issue templates
-├── docs/
-│   ├── README.md                         # Bilingual docs index
-│   ├── en/                               # English docs (01–05)
-│   └── zh-CN/                            # Simplified Chinese docs (01–05)
-├── examples/sample-output/               # Sanitized JSF Ed25519-signed showcase (12/12)
-├── site/                                 # Zero-CDN static landing page (EN & zh-CN)
-├── src/cra_stm32/                        # CLI, parsers, catalog, signing, SBOM/VEX, dossier
-├── tests/                                # Offline CycloneDX 1.6/JSF schemas & pytest suite
-├── scripts/                              # ST SBOM audit & testbed inspection scripts
-└── testbed/                              # Tracked reference SBOMs & ground-truth JSON
-```
+- [05 — Upstream SDK SBOM vs. Post-Build Firmware SBOM](docs/en/05-st-sbom-gap-benchmark.md) ([中文](docs/zh-CN/05-st-sbom-gap-benchmark.md))
+- [Sample Output Showcase (`v0.4.0`)](examples/sample-output/README.md) · [CHANGELOG](CHANGELOG.md)
 
 ## Testing
 

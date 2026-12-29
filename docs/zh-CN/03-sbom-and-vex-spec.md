@@ -18,17 +18,17 @@
 2. **SBOM 与漏洞信息严格分离**：
    - **BSI TR-03183-2 禁止在 SBOM 内嵌 `vulnerabilities[]` 字段**（构建组成静态不变，漏洞状态持续演变）。
    - `cra-stm32` 输出零 `vulnerabilities` 的 `sbom.cdx.json`，并在独立的 `vex.openvex.json` 中记录可达性判定。
-   - 若 GNU ld `.map` 的 `Discarded input sections` 证实漏洞符号被 `--gc-sections` 裁剪，自动标记 `"status": "not_affected"`、`"justification": "vulnerable_code_not_present"` 并附带 `.map` 行号证据。
+   - 自动标记 `"status": "not_affected"`（`"justification": "vulnerable_code_not_present"`）**仅**在具备正向排除证据时触发：`config_macro_disabled`、`tu_not_compiled`（`compile_commands.json` 或经核心标记校验的 DWARF `.debug_info`），或无内联且非 LTO 下的全部目标符号 `linker_gc_discarded`（支持 GNU ld、Keil `armlink` 及带 `--log unused_fragments` 的 IAR `ilinkarm`）。单纯 `.symtab` 缺失一律保持 `"under_investigation"`；人工签字复核写入 `cra-stm32.yaml` 的 `vex_overrides`。
 3. **禁止向专有固件自动传染开源许可证**：
    - `metadata.component` 仅携带厂商声明的发布许可证（如 `LicenseRef-Proprietary`，按 CycloneDX 1.6 规范以 SPDX `expression` 输出）。
 4. **显式声明 `post-build` 上下文与未知信息**：
-   - 不伪造、不静默省略缺失数据；`compositions[0].aggregate` 在全部组件解析成功时设为 `"incomplete_first_party_only"`，存在未知版本时诚实标记 `"unknown"`。
+   - 不伪造、不静默省略缺失数据；未 strip ELF 全部解析成功时 `compositions[0].aggregate` 设为 `"incomplete_first_party_only"`，`--allow-stripped` 降级模式下设为 `"incomplete"`，存在未知版本时诚实标记 `"unknown"`。
 
 ---
 
 ## 2. BSI TR-03183-2 v2.1.0 字段映射
 
-| 要求项 | 是否必选 | CycloneDX 1.6 字段 | `cra-stm32` v0.3.0 实现 |
+| 要求项 | 是否必选 | CycloneDX 1.6 字段 | `cra-stm32` v0.4.0 实现 |
 | :--- | :--- | :--- | :--- |
 | 格式与版本 | 必选 | `bomFormat: "CycloneDX"`, `specVersion: "1.6"` | 离线对照官方 JSON Schema 校验 |
 | 时间戳 | 必选 | `metadata.timestamp` (RFC 3339 UTC) | 扫描时生成 |
@@ -53,7 +53,7 @@
 
 ### A. 9 项 SBOM 元数据字段
 
-| # | CISA 2026 字段 | CycloneDX 1.6 字段 | v0.3.0 状态 |
+| # | CISA 2026 字段 | CycloneDX 1.6 字段 | v0.4.0 状态 |
 | :- | :--- | :--- | :--- |
 | 1 | **SBOM 作者** | `metadata.authors[]` | 已实现 |
 | 2 | **SBOM 作者签名** *（新增）* | `signature`（JSF 0.82 内嵌 `Ed25519` + OKP JWK） | **已实现**（`keygen` / `sign-sbom` / `verify-sbom` / `scan --sign-key`；支持 `cryptography` 与 `openssl` 双后端） |

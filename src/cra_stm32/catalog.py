@@ -26,6 +26,7 @@ class ComponentSpec:
     legacy_cpe_template: str | None = None
     map_patterns: tuple[str, ...] = ()
     notes: str = ""
+    rulebook_tier: str = "sbom-only"  # "deep-vex" | "sbom-only"
     extra_properties: dict[str, str] = field(default_factory=dict)
 
 
@@ -167,6 +168,7 @@ COMPONENT_CATALOG: dict[str, ComponentSpec] = {
         # NVD uses OS CPE type `o:` for FreeRTOS Kernel advisories.
         cpe_template="cpe:2.3:o:amazon:freertos:{version}:*:*:*:*:*:*:*",
         map_patterns=("freertos", "tasks.c.o", "tasks.o", "queue.c.o", "list.c.o", "timers.c.o", "event_groups"),
+        rulebook_tier="deep-vex",
     ),
     "threadx": ComponentSpec(
         id="threadx",
@@ -208,6 +210,7 @@ COMPONENT_CATALOG: dict[str, ComponentSpec] = {
         purl_template="pkg:github/lwip-tcpip/lwip@{version}",
         cpe_template="cpe:2.3:a:lwip_project:lwip:{version}:*:*:*:*:*:*:*",
         map_patterns=("lwip",),
+        rulebook_tier="deep-vex",
     ),
     "mbedtls": ComponentSpec(
         id="mbedtls",
@@ -228,6 +231,7 @@ COMPONENT_CATALOG: dict[str, ComponentSpec] = {
         legacy_cpe_template="cpe:2.3:a:arm:mbed_tls:{version}:*:*:*:*:*:*:*",
         map_patterns=("mbedtls",),
         notes="Query both trustedfirmware:mbed_tls and legacy arm:mbed_tls CPEs in NVD.",
+        rulebook_tier="deep-vex",
     ),
     "wolfssl": ComponentSpec(
         id="wolfssl",
@@ -264,6 +268,7 @@ COMPONENT_CATALOG: dict[str, ComponentSpec] = {
         symbol_probes=("boot_go", "bootutil_verify_image", "boot_open"),
         purl_template="pkg:github/mcu-tools/mcuboot@{version}",
         map_patterns=("mcuboot", "bootutil"),
+        rulebook_tier="deep-vex",
     ),
     "st_sbsfu": ComponentSpec(
         id="st_sbsfu",

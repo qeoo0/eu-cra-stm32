@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:3b0ffcdf-3ed7-43f8-b0d1-7dbd70390ad6",
+  "serialNumber": "urn:uuid:677502c7-8f51-44c3-975a-7df4ad5ee41b",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-29T08:47:32Z",
+    "timestamp": "2026-12-29T13:28:14Z",
     "lifecycles": [
       {
         "phase": "post-build"
@@ -15,7 +15,7 @@
         {
           "type": "application",
           "name": "cra-stm32",
-          "version": "0.3.0",
+          "version": "0.4.0",
           "supplier": {
             "name": "eu-cra-stm32 open-source project",
             "url": [
@@ -105,7 +105,11 @@
     "properties": [
       {
         "name": "cra:completenessNote",
-        "value": "Post-build inventory derived from linked ELF symbols, linker map, CubeMX .ioc, and compile_commands.json/header evidence. Transitive external host/cloud dependencies outside this firmware image are not included."
+        "value": "Post-build inventory derived from linked ELF symbols, linker map, CubeMX .ioc, and compile_commands.json/DWARF CU header evidence. Transitive external host/cloud dependencies outside this firmware image are not included."
+      },
+      {
+        "name": "cra:mapToolchain",
+        "value": "gnu-ld"
       }
     ]
   },
@@ -326,6 +330,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "14185"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "sbom-only"
         }
       ],
       "purl": "pkg:github/STMicroelectronics/stm32h7xx-hal-driver@1.11.1"
@@ -381,6 +389,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "334"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "deep-vex"
         }
       ],
       "purl": "pkg:github/FreeRTOS/FreeRTOS-Kernel@11.1.0",
@@ -437,6 +449,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "9836"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "deep-vex"
         }
       ],
       "purl": "pkg:github/lwip-tcpip/lwip@2.1.2",
@@ -484,7 +500,7 @@
         },
         {
           "name": "cra:evidence",
-          "value": "stm32h7-can-sniffer/libs/coreJSON/source/include/core_json.h"
+          "value": "<repo>/libs/coreJSON/source/include/core_json.h"
         },
         {
           "name": "cra:linkedSymbols",
@@ -493,6 +509,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "30"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "sbom-only"
         }
       ],
       "purl": "pkg:github/FreeRTOS/coreJSON@3.3.0"
@@ -539,7 +559,7 @@
         },
         {
           "name": "cra:evidence",
-          "value": "stm32h7-can-sniffer/libs/ff15a/source/ff.h"
+          "value": "<repo>/libs/ff15a/source/ff.h"
         },
         {
           "name": "cra:linkedSymbols",
@@ -548,6 +568,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "250"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "sbom-only"
         }
       ]
     },
@@ -593,7 +617,7 @@
         },
         {
           "name": "cra:evidence",
-          "value": "stm32h7-can-sniffer/build/application/_deps/lwrb-src/lwrb/src/include/lwrb/lwrb.h"
+          "value": "<repo>/build/application/_deps/lwrb-src/lwrb/src/include/lwrb/lwrb.h"
         },
         {
           "name": "cra:linkedSymbols",
@@ -602,6 +626,10 @@
         {
           "name": "cra:mapDiscardedSections",
           "value": "16"
+        },
+        {
+          "name": "cra:rulebookTier",
+          "value": "sbom-only"
         }
       ],
       "purl": "pkg:github/MaJerle/lwrb@3.4.1"
@@ -678,12 +706,12 @@
   ],
   "signature": {
     "algorithm": "Ed25519",
-    "keyId": "demo-ephemeral-ed25519-key",
+    "keyId": "showcase-ephemeral-v0.4",
     "publicKey": {
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "sB_WR9wPFw2IQmN6mQyaOjDdwA6mBsr0EheUNVidu8c"
+      "x": "qQrHq2wKNyPRn7xFdfQjXGIM1lKCPZHApoKzMxs_DOs"
     },
-    "value": "G0hMtvD-k5Draf54RIVqwS1JX-REofapieR7J7wGA-kSB7QrRH6jyE0zdKFGCVpsNexqs3uj_99VKIRWMZstBg"
+    "value": "-QLSW_P9KKmbN26ORClXsO2bDBvpkVDcijFdM7CtIjDzGUouZaq_SfH0FVsnvcJUGqiNwvz1AIy_Qi835AkzDQ"
   }
 }

@@ -35,7 +35,15 @@ def render_markdown_report(
     lines.append(f"- **CRA Classification**: `{cfg.cra_class}` | **Declared Support Period**: `{cfg.support_period_months}` months")
     lines.append(f"- **ELF Binary**: `{scan.elf.path.name}` ({scan.elf.size_bytes:,} B) | `SHA-512`: `{scan.elf.sha512}`")
     lines.append(f"- **Compiler `.comment`**: {', '.join(scan.elf.compiler_comments) or 'not present'}")
-    lines.append(f"- **ELF Debug Sections**: `.debug_info={scan.elf.has_debug_info}`, `.debug_macro={scan.elf.has_debug_macro}`")
+    lines.append(
+        f"- **ELF Debug & Symbol Sections**: `.symtab={scan.elf.has_symtab}`, `.debug_info={scan.elf.has_debug_info}`, "
+        f"`.debug_macro={scan.elf.has_debug_macro}`, `lto={scan.elf.has_lto}`, `stripped={scan.elf.is_stripped}`"
+    )
+    if scan.degraded_stripped:
+        lines.append(
+            "- **WARNING — Degraded Stripped Mode**: `.symtab` was stripped or empty (`--allow-stripped`). "
+            "SBOM `compositions.aggregate` is downgraded to `incomplete` and all automatic `not_affected` determinations are disabled."
+        )
     if scan.ioc_info:
         lines.append(
             f"- **CubeMX `.ioc`**: `{scan.ioc_info.path.name}` | Device=`{scan.ioc_info.device_id}` | "
@@ -43,8 +51,8 @@ def render_markdown_report(
         )
     if scan.map_info:
         lines.append(
-            f"- **Linker Map**: `{scan.map_info.path.name}` | Discarded sections: **`{scan.map_info.discarded_total}`** "
-            f"(`.text.*`: `{scan.map_info.discarded_text_count}`)"
+            f"- **Linker Map**: `{scan.map_info.path.name}` (`{scan.map_info.toolchain}`) | Discarded sections: **`{scan.map_info.discarded_total}`** "
+            f"(code sections: `{scan.map_info.discarded_text_count}`)"
         )
     if scan.binaries:
         lines.append("")
@@ -59,13 +67,13 @@ def render_markdown_report(
     # 2. Linked Component Inventory
     lines.append("## 2. Linked Component Inventory (Post-Build)")
     lines.append("")
-    lines.append("| Component | Version | Provenance Tier | SPDX License | PURL / CPE | Map Discarded | Evidence |")
-    lines.append("| :--- | :--- | :--- | :--- | :--- | ---: | :--- |")
+    lines.append("| Component | Version | Rulebook Tier | Provenance Tier | SPDX License | PURL / CPE | Map Discarded | Evidence |")
+    lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | ---: | :--- |")
     for c in scan.components:
         ids = " / ".join(x for x in (c.purl, c.cpe) if x) or "—"
         ev = c.conflict_note or c.evidence
         lines.append(
-            f"| {c.name} | `{c.version}` | `{c.provenance}` | `{c.license_spdx}` | `{ids}` | {c.discarded_map_sections} | `{ev}` |"
+            f"| {c.name} | `{c.version}` | `{c.rulebook_tier}` | `{c.provenance}` | `{c.license_spdx}` | `{ids}` | {c.discarded_map_sections} | `{ev}` |"
         )
     lines.append("")
 
@@ -89,7 +97,7 @@ def render_markdown_report(
         lines.append("")
 
     # 4. Article 14 & OpenVEX Triage
-    lines.append("## 4. Article 14 Vulnerability & `--gc-sections` Reachability Triage")
+    lines.append("## 4. Article 14 Vulnerability & Reachability Triage")
     lines.append("")
     lines.append(
         "> **Article 14 has been ACTIVE since 11 September 2026** (including legacy products on the EU market per Article 69(3)). "
@@ -97,19 +105,31 @@ def render_markdown_report(
     )
     lines.append("")
     if scan.online_nvd_used:
-        lines.append("- **Advisory feed mode**: Curated offline DB + live NVD API v2 CPE sync (`--online`).")
+        lines.append("- **Advisory feed mode**: Curated core-stack rulebook (`FreeRTOS`, `lwIP`, `Mbed TLS`, `MCUboot`) + live NVD API v2 CPE sync (`--online`).")
     else:
-        lines.append("- **Advisory feed mode**: Curated offline DB only (100% offline default; pass `--online` to merge live NVD API v2 CPE matches).")
+        lines.append("- **Advisory feed mode**: Curated core-stack offline rulebook only (35 MITRE-verified CVEs covering `FreeRTOS-Kernel`, `lwIP`, `Mbed TLS`, and `MCUboot`; pass `--online` to merge live NVD API v2 CPE matches).")
+    sbom_only_libs = [
+        f"{c.name} {c.version}"
+        for c in scan.components
+        if c.rulebook_tier == "sbom-only" and not c.id.startswith("stm32_hal_") and not c.id.startswith("cmsis_")
+    ]
+    if sbom_only_libs and not scan.online_nvd_used:
+        lines.append(
+            f"- **Coverage gap notice**: The following linked third-party component(s) are `sbom-only` in the offline rulebook "
+            f"(no curated CVE symbol rules locally): {', '.join(sbom_only_libs)}. Run with `--online` or check vendor PSIRT feeds."
+        )
+    if not scan.auto_not_affected_enabled:
+        lines.append("- **VEX policy**: Automatic `not_affected` disabled (`--no-auto-not-affected` or config policy); only human `vex_overrides` emit `not_affected`.")
     for warn in scan.online_warnings:
         lines.append(f"- *Online feed warning*: {warn}")
     lines.append("")
     if scan.vex_findings:
-        lines.append("| CVE | Component | Version | Severity | OpenVEX Status | Justification | Evidence |")
-        lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
+        lines.append("| CVE | Component | Version | Severity | OpenVEX Status | Proof Basis | Justification | Evidence |")
+        lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
         for v in scan.vex_findings:
             lines.append(
                 f"| `{v.cve_id}` | {v.component_name} | `{v.component_version}` | {v.severity} | "
-                f"**`{v.status}`** | `{v.justification or '—'}` | {v.impact_statement} |"
+                f"**`{v.status}`** | `{v.proof_kind}` | `{v.justification or '—'}` | {v.impact_statement} |"
             )
     else:
         lines.append(

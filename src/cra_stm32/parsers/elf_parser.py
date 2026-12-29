@@ -46,6 +46,16 @@ TARGET_MACRO_NAMES = (
     "MBEDTLS_ARC4_C",
     "MBEDTLS_SSL_PROTO_TLS1",
     "MBEDTLS_SSL_PROTO_TLS1_1",
+    "MBEDTLS_X509_CRT_PARSE_C",
+    "MBEDTLS_SSL_CLI_C",
+    "MBEDTLS_SSL_CONTEXT_SERIALIZATION",
+    "configUSE_QUEUE_SETS",
+    "LWIP_MDNS_RESPONDER",
+    "LWIP_MQTT",
+    "LWIP_SMTP",
+    "MCUBOOT_SERIAL_RECOVERY",
+    "MCUBOOT_USE_TINYCRYPT",
+    "MCUBOOT_VALIDATE_PRIMARY_SLOT_ONCE",
 )
 
 HAL_MACRO_RE = re.compile(
@@ -53,6 +63,16 @@ HAL_MACRO_RE = re.compile(
 )
 MACRO_LINE_RE = re.compile(
     r"DW_MACRO_define(?:_strp|_strx|_sup)?\s*-\s*lineno\s*:\s*\d+\s+macro\s*:\s*(\S+)\s*(.*)"
+)
+DWARF_ATTR_PREFIX_RE = re.compile(
+    r"^.*?DW_AT_(?:name|comp_dir|producer)\s*:\s*(?:\([^)]*\)\s*:\s*)?"
+)
+RODATA_BANNER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("freertos", re.compile(r"\bFreeRTOS\s+V(\d+\.\d+\.\d+\+?)", re.I)),
+    ("lwip", re.compile(r"\blwIP[-/ ](\d+\.\d+\.\d+)", re.I)),
+    ("mbedtls", re.compile(r"\bMbed\s+TLS\s+(\d+\.\d+\.\d+)", re.I)),
+    ("wolfssl", re.compile(r"\bwolfSSL\s+(\d+\.\d+\.\d+)", re.I)),
+    ("mongoose", re.compile(r"\bMongoose\s+(\d+\.\d+(?:\.\d+)?)", re.I)),
 )
 
 
@@ -66,9 +86,14 @@ class ElfInfo:
     has_debug_info: bool = False
     has_debug_macro: bool = False
     has_debug_str: bool = False
+    has_symtab: bool = False
+    is_stripped: bool = False
+    has_lto: bool = False
     defined_symbols: dict[str, tuple[str, str]] = field(default_factory=dict)
     dwarf_macros: dict[str, str] = field(default_factory=dict)
     dwarf_versions: dict[str, str] = field(default_factory=dict)
+    dwarf_compile_units: list[str] = field(default_factory=list)
+    rodata_banners: dict[str, str] = field(default_factory=dict)
     detected_hal_family: str | None = None
 
 
@@ -221,6 +246,94 @@ def _extract_dwarf_macros_streaming(readelf: str, elf_path: Path, timeout_s: int
     return macros
 
 
+def _extract_dwarf_compile_units_streaming(
+    readelf: str, elf_path: Path, timeout_s: int = 20
+) -> tuple[list[str], bool]:
+    """Extract DW_TAG_compile_unit source paths (works with -g / -g1 / -g2, no -g3 needed)."""
+    cus: list[str] = []
+    seen: set[str] = set()
+    has_lto = False
+    proc = subprocess.Popen(
+        [readelf, "-wi", "--dwarf-depth=1", str(elf_path)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        errors="replace",
+    )
+    in_cu = False
+    cur_name: str | None = None
+    cur_dir: str | None = None
+
+    def _flush_cu() -> None:
+        nonlocal cur_name, cur_dir
+        if not cur_name:
+            return
+        nm = cur_name.strip().strip('"')
+        dr = (cur_dir or "").strip().strip('"')
+        if dr and not (nm.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", nm)):
+            sep = "\\" if ("\\" in dr and "/" not in dr) else "/"
+            full = f"{dr.rstrip('/\\')}{sep}{nm}"
+        else:
+            full = nm
+        if full not in seen:
+            seen.add(full)
+            cus.append(full)
+        cur_name = None
+        cur_dir = None
+
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            if "Abbrev Number:" in line:
+                if in_cu:
+                    _flush_cu()
+                in_cu = "(DW_TAG_compile_unit)" in line
+                cur_name = None
+                cur_dir = None
+                continue
+            if not in_cu:
+                continue
+            if "DW_AT_name" in line:
+                cur_name = DWARF_ATTR_PREFIX_RE.sub("", line).strip()
+            elif "DW_AT_comp_dir" in line:
+                cur_dir = DWARF_ATTR_PREFIX_RE.sub("", line).strip()
+            elif "DW_AT_producer" in line:
+                prod = DWARF_ATTR_PREFIX_RE.sub("", line).strip()
+                if "-flto" in prod or "GNU GIMPLE" in prod:
+                    has_lto = True
+        if in_cu:
+            _flush_cu()
+        proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+    finally:
+        if proc.stdout:
+            proc.stdout.close()
+    return cus, has_lto
+
+
+def _extract_rodata_banners(readelf: str, elf_path: Path, timeout_s: int = 10) -> dict[str, str]:
+    """Low-confidence .rodata banner probe used only as fallback on stripped binaries."""
+    banners: dict[str, str] = {}
+    try:
+        out = subprocess.run(
+            [readelf, "-p", ".rodata", str(elf_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=timeout_s,
+        ).stdout
+    except subprocess.TimeoutExpired:
+        return banners
+    for cid, pat in RODATA_BANNER_PATTERNS:
+        m = pat.search(out)
+        if m:
+            banners[cid] = m.group(1)
+    return banners
+
+
 def parse_elf(elf_path: Path) -> ElfInfo:
     if not elf_path.exists():
         raise FileNotFoundError(f"ELF file not found: {elf_path}")
@@ -242,8 +355,9 @@ def parse_elf(elf_path: Path) -> ElfInfo:
         m = re.search(r"\]\s+(.+)$", line)
         if m:
             comments.append(m.group(1).strip())
+    has_lto = any(("-flto" in c or "GNU GIMPLE" in c) for c in comments)
 
-    # Section table (debug hygiene & macro presence)
+    # Section table (debug hygiene, macro presence, symtab presence)
     sec_out = subprocess.run(
         [readelf, "-S", "-W", str(elf_path)],
         check=False,
@@ -254,6 +368,7 @@ def parse_elf(elf_path: Path) -> ElfInfo:
     has_debug_info = ".debug_info" in sec_out
     has_debug_macro = bool(re.search(r"\.debug_macro|\.debug_macinfo", sec_out))
     has_debug_str = ".debug_str" in sec_out
+    has_symtab = ".symtab" in sec_out
 
     # Defined symbols via nm
     nm_out = subprocess.run(
@@ -269,12 +384,23 @@ def parse_elf(elf_path: Path) -> ElfInfo:
         if len(parts) >= 3:
             defined_symbols[parts[2]] = (parts[0], parts[1])
 
+    is_stripped = (not has_symtab) or (len(defined_symbols) == 0)
+
     dwarf_macros: dict[str, str] = {}
     dwarf_versions: dict[str, str] = {}
     hal_family: str | None = None
     if has_debug_macro:
         dwarf_macros = _extract_dwarf_macros_streaming(readelf, elf_path)
         dwarf_versions, hal_family = _derive_versions_from_macros(dwarf_macros)
+
+    dwarf_compile_units: list[str] = []
+    if has_debug_info:
+        dwarf_compile_units, cu_lto = _extract_dwarf_compile_units_streaming(
+            readelf, elf_path
+        )
+        has_lto = has_lto or cu_lto
+
+    rodata_banners = _extract_rodata_banners(readelf, elf_path)
 
     return ElfInfo(
         path=elf_path,
@@ -285,8 +411,13 @@ def parse_elf(elf_path: Path) -> ElfInfo:
         has_debug_info=has_debug_info,
         has_debug_macro=has_debug_macro,
         has_debug_str=has_debug_str,
+        has_symtab=has_symtab,
+        is_stripped=is_stripped,
+        has_lto=has_lto,
         defined_symbols=defined_symbols,
         dwarf_macros=dwarf_macros,
         dwarf_versions=dwarf_versions,
+        dwarf_compile_units=dwarf_compile_units,
+        rodata_banners=rodata_banners,
         detected_hal_family=hal_family,
     )

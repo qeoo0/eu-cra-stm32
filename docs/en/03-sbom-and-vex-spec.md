@@ -18,17 +18,17 @@ The EU CRA text (`Annex I, Part II(1)`) mandates *"a commonly used and machine-r
 2. **Strict Separation of SBOM and Vulnerabilities**:
    - **BSI TR-03183-2 forbids embedding `vulnerabilities[]` inside the SBOM**, because SBOM composition is static per build while vulnerability status changes continuously.
    - `cra-stm32` emits `sbom.cdx.json` (zero `vulnerabilities` key) **plus** a standalone `vex.openvex.json` (`@context: "https://openvex.dev/ns/v0.2.0"`).
-   - When GNU ld `.map` (`Discarded input sections`) proves vulnerable symbols were stripped by `--gc-sections`, OpenVEX emits `"status": "not_affected"`, `"justification": "vulnerable_code_not_present"`, and exact `.map` line citations.
+   - Automatic `"status": "not_affected"` (`"justification": "vulnerable_code_not_present"`) is emitted **only** with positive proof: `config_macro_disabled`, `tu_not_compiled` (`compile_commands.json` or marker-verified DWARF `.debug_info`), or non-inline / non-LTO `linker_gc_discarded` across **all** target symbols (GNU ld, Keil `armlink`, or IAR `ilinkarm` with `--log unused_fragments`). Bare `.symtab` absence remains `"under_investigation"`; human sign-offs live in `cra-stm32.yaml` `vex_overrides`.
 3. **Zero License Bleed onto Proprietary Firmware**:
    - `metadata.component` carries **only** the manufacturer's declared distribution license (e.g. `LicenseRef-Proprietary` emitted as SPDX `expression` per CycloneDX 1.6 schema), never a union of linked OSS library licenses.
 4. **Explicit `post-build` Context & Honest Unknowns**:
-   - Missing data is never fabricated or silently omitted; `compositions[0].aggregate` reports `"incomplete_first_party_only"` when all linked components resolve or `"unknown"` if any version remains unresolved.
+   - Missing data is never fabricated or silently omitted; `compositions[0].aggregate` reports `"incomplete_first_party_only"` when all linked components resolve on an unstripped ELF, `"incomplete"` in `--allow-stripped` degraded mode, or `"unknown"` if any version remains unresolved.
 
 ---
 
 ## 2. BSI TR-03183-2 v2.1.0 Field Mapping
 
-| Requirement | Mandatory? | CycloneDX 1.6 JSON Field | `cra-stm32` v0.3.0 Implementation |
+| Requirement | Mandatory? | CycloneDX 1.6 JSON Field | `cra-stm32` v0.4.0 Implementation |
 | :--- | :--- | :--- | :--- |
 | Format & version | Required | `bomFormat: "CycloneDX"`, `specVersion: "1.6"` | Validated offline against official JSON Schema |
 | Timestamp | Required | `metadata.timestamp` (RFC 3339 UTC) | Generated at scan time |
@@ -53,7 +53,7 @@ Published **29 July 2026** (`CSI_2026_cisa_sbom_minimum_elements_508c.PDF`):
 
 ### A. 9 SBOM Metadata Fields
 
-| # | CISA 2026 Field | CycloneDX 1.6 Representation | Status in v0.3.0 |
+| # | CISA 2026 Field | CycloneDX 1.6 Representation | Status in v0.4.0 |
 | :- | :--- | :--- | :--- |
 | 1 | **SBOM Author** | `metadata.authors[]` | Implemented |
 | 2 | **SBOM Author Signature** *(new)* | `signature` (JSF 0.82 enveloped `Ed25519` + OKP JWK) | **Implemented** (`keygen`, `sign-sbom`, `verify-sbom`, `scan --sign-key`; `cryptography` + `openssl` fallback) |
