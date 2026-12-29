@@ -3,6 +3,7 @@
 # eu-cra-stm32
 
 [![CI](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml)
+[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://qeoo0.github.io/eu-cra-stm32/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![CycloneDX 1.6](https://img.shields.io/badge/CycloneDX-1.6%20%2B%20JSF%20Ed25519-0f4c81.svg)](docs/en/03-sbom-and-vex-spec.md)
@@ -10,8 +11,9 @@
 > **Disclaimer: Engineering readiness tool — not legal advice.**
 > This repository and the `cra-stm32` CLI produce engineering artifacts (CycloneDX 1.6 SBOMs, JSF 0.82 Ed25519 signatures, standalone OpenVEX v0.2.0 documents, configuration findings, and Annex VII / Article 14 draft reports). They do **not** constitute legal advice, regulatory certification, a Declaration of Conformity, or a presumption of conformity under Regulation (EU) 2024/2847 (EU Cyber Resilience Act).
 
-Local-first, offline-by-default CLI readiness toolkit and real-firmware testbed targeting **STM32Cube + FreeRTOS** (plus **Eclipse ThreadX**, **NetX Duo**, **wolfSSL**, **littlefs**, and **STM32Cube SBSFU**) under the **EU Cyber Resilience Act (CRA, Regulation (EU) 2024/2847)**.
+Local-first, offline-by-default CLI readiness toolkit and real-firmware testbed for **bare-metal ARM Cortex-M** projects built with **STM32CubeIDE**, **STM32CubeMX**, **CMake**, or **Make** (`STM32Cube` + `FreeRTOS`, `Eclipse ThreadX`, `NetX Duo`, `lwIP`, `Mbed TLS`, `wolfSSL`, `MCUboot`, `STM32Cube SBSFU`, `littlefs`). Generates **BSI TR-03183-2 v2.1.0** & **CISA 2026** aligned CycloneDX 1.6 SBOMs, standalone OpenVEX reachability proofs from **GNU ld linker map** (`--gc-sections`) discarded sections, and **Article 14** / Annex VII drafts under the **EU Cyber Resilience Act (CRA, Regulation (EU) 2024/2847)**.
 
+- **Live Website / 在线展示页**: <https://qeoo0.github.io/eu-cra-stm32/> ([简体中文](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html))
 - **Article 14 reporting has been ACTIVE since 11 September 2026** (including legacy products per Article 69(3)).
 - **Commission Guidance OJ reference**: `Communication C/2026/6013` (17 Nov 2026, originally `C(2026) 5252 final`).
 - **Full CRA applicability**: 11 December 2027.

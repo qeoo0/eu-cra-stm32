@@ -3,6 +3,7 @@
 # eu-cra-stm32
 
 [![CI](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml)
+[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![CycloneDX 1.6](https://img.shields.io/badge/CycloneDX-1.6%20%2B%20JSF%20Ed25519-0f4c81.svg)](docs/zh-CN/03-sbom-and-vex-spec.md)
@@ -10,8 +11,9 @@
 > **免责声明：工程合规准备工具 — 非法律建议。**（Engineering readiness tool — not legal advice.）
 > 本仓库与 `cra-stm32` CLI 仅生成工程准备产物（CycloneDX 1.6 SBOM、JSF 0.82 Ed25519 签名、独立 OpenVEX v0.2.0 文档、安全配置检查结果及 Annex VII / Article 14 草稿）。它们**不**构成法律建议、监管认证、符合性声明或 Regulation (EU) 2024/2847（欧盟网络弹性法案 EU CRA）项下的合规推定。
 
-面向 **STM32Cube + FreeRTOS**（并覆盖 **Eclipse ThreadX**、**NetX Duo**、**wolfSSL**、**littlefs** 与 **STM32Cube SBSFU**）的**本地优先、默认纯离线**欧盟网络弹性法案（EU CRA）工程就绪命令行工具与真实固件测试靶场。
+面向使用 **STM32CubeIDE**、**STM32CubeMX**、**CMake** 或 **Make** 构建的**裸机 ARM Cortex-M（bare-metal）**固件项目（`STM32Cube` + `FreeRTOS`、`Eclipse ThreadX`、`NetX Duo`、`lwIP`、`Mbed TLS`、`wolfSSL`、`MCUboot`、`STM32Cube SBSFU`、`littlefs`）的**本地优先、默认纯离线** EU CRA（Regulation (EU) 2024/2847）工程就绪 CLI 工具。可生成对齐 **BSI TR-03183-2 v2.1.0** 与 **CISA 2026** 的 CycloneDX 1.6 SBOM、基于 **GNU ld linker map**（`--gc-sections`）裁剪段的独立 OpenVEX 可达性证据及 **Article 14** / Annex VII 草稿。
 
+- **在线展示页 / Live Website**：<https://qeoo0.github.io/eu-cra-stm32/zh-CN.html>（[English](https://qeoo0.github.io/eu-cra-stm32/)）
 - **Article 14 强制漏洞报告义务已于 2026 年 9 月 11 日生效**（包含存量老产品，Article 69(3)）。
 - **欧盟委员会指南公报引用号**：`Communication C/2026/6013`（2026-11-17，原 `C(2026) 5252 final`）。
 - **全面强制生效日**：2027 年 12 月 11 日。
