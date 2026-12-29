@@ -1,0 +1,689 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3b0ffcdf-3ed7-43f8-b0d1-7dbd70390ad6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-29T08:47:32Z",
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ],
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "cra-stm32",
+          "version": "0.3.0",
+          "supplier": {
+            "name": "eu-cra-stm32 open-source project",
+            "url": [
+              "https://github.com/qeoo0/eu-cra-stm32"
+            ]
+          }
+        }
+      ]
+    },
+    "authors": [
+      {
+        "name": "Firmware Release Engineering",
+        "email": "security@example-industrial.invalid"
+      }
+    ],
+    "manufacturer": {
+      "name": "Example Industrial GmbH",
+      "url": [
+        "https://example-industrial.invalid"
+      ],
+      "contact": [
+        {
+          "email": "compliance@example-industrial.invalid"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "firmware:example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+      "name": "stm32h7-industrial-gateway-fw",
+      "version": "1.0.0",
+      "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+      "licenses": [
+        {
+          "expression": "LicenseRef-Proprietary",
+          "acknowledgement": "declared"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+        }
+      ],
+      "supplier": {
+        "name": "Example Industrial GmbH",
+        "url": [
+          "https://example-industrial.invalid"
+        ],
+        "contact": [
+          {
+            "email": "compliance@example-industrial.invalid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "bsi:component:filename",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app.bin"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "true"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cisa:generationContext",
+          "value": "after-build"
+        },
+        {
+          "name": "cra:disclaimer",
+          "value": "Engineering readiness tool \u2014 not legal advice."
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cra:completenessNote",
+        "value": "Post-build inventory derived from linked ELF symbols, linker map, CubeMX .ioc, and compile_commands.json/header evidence. Transitive external host/cloud dependencies outside this firmware image are not included."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+      "name": "SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+      "version": "1.0.0",
+      "supplier": {
+        "name": "Example Industrial GmbH",
+        "url": [
+          "https://example-industrial.invalid"
+        ],
+        "contact": [
+          {
+            "email": "compliance@example-industrial.invalid"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "expression": "LicenseRef-Proprietary",
+          "acknowledgement": "declared"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6e920f525f929ddff1ff83d4bc83059da9e025a1f34a07a7b69d952b7e0047a4c9e2538135e78c83c1c6f282ee3152db4b0dd417bc610595f2de39333db108fa"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "49cae2e0cfc018be498cbad3732d6446ce0b265ad3f6c4833aca053b9185a230"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:filename",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app-signed.bin"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "true"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:artifactRole",
+          "value": "binary-artifact"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+      "name": "SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+      "version": "1.0.0",
+      "supplier": {
+        "name": "Example Industrial GmbH",
+        "url": [
+          "https://example-industrial.invalid"
+        ],
+        "contact": [
+          {
+            "email": "compliance@example-industrial.invalid"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "expression": "LicenseRef-Proprietary",
+          "acknowledgement": "declared"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1dfc9f1644ec2bf87e059dc21f371a4e8bbad6f451ac9694b9309e64435f73a412499b212023daeb0327afc1740c503dbda629042df7782d72c15f1584fe27bd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "b0e4d264694ba13459a86d68b000c263f88430a5bee4a85e11853eb6d81fe05d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:filename",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "true"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:artifactRole",
+          "value": "binary-artifact"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app.elf",
+      "name": "SPI_FullDuplex_ComDMA_CM7_app.elf",
+      "version": "1.0.0",
+      "supplier": {
+        "name": "Example Industrial GmbH",
+        "url": [
+          "https://example-industrial.invalid"
+        ],
+        "contact": [
+          {
+            "email": "compliance@example-industrial.invalid"
+          }
+        ]
+      },
+      "licenses": [
+        {
+          "expression": "LicenseRef-Proprietary",
+          "acknowledgement": "declared"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2162a865083b8d9fdb7bd262120c05be3e1f863dda6a6b2d8e3a7e5e0401ad3e572c9f3c9ecc925df927c8c8c81d3cf03fdbdcf7a13075340c30cc14239a414d"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "e8e3ae96637dd1ccc34a225f7361cf8c955756c7e3554dd61b0dbb1440e4a010"
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:filename",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app.elf"
+        },
+        {
+          "name": "bsi:component:executable",
+          "value": "true"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:artifactRole",
+          "value": "linked-elf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:stm32_hal_h7@1.11.1",
+      "name": "STM32H7xx HAL Driver",
+      "version": "1.11.1",
+      "supplier": {
+        "name": "STMicroelectronics",
+        "url": [
+          "https://www.st.com"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "dwarf-macro"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app.elf (.debug_macro)"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "HAL_Init, HAL_InitTick, HAL_Delay"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "14185"
+        }
+      ],
+      "purl": "pkg:github/STMicroelectronics/stm32h7xx-hal-driver@1.11.1"
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:freertos@11.1.0",
+      "name": "FreeRTOS-Kernel",
+      "version": "11.1.0",
+      "supplier": {
+        "name": "Amazon Web Services (FreeRTOS)",
+        "url": [
+          "https://www.freertos.org"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "dwarf-macro"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app.elf (.debug_macro)"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "vTaskStartScheduler, xTaskCreateStatic, vTaskDelay"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "334"
+        }
+      ],
+      "purl": "pkg:github/FreeRTOS/FreeRTOS-Kernel@11.1.0",
+      "cpe": "cpe:2.3:o:amazon:freertos:11.1.0:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:lwip@2.1.2",
+      "name": "lwIP",
+      "version": "2.1.2",
+      "supplier": {
+        "name": "lwIP Project",
+        "url": [
+          "https://savannah.nongnu.org/projects/lwip/"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "dwarf-macro"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "SPI_FullDuplex_ComDMA_CM7_app.elf (.debug_macro)"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "lwip_init, tcp_input, netif_add, dhcp_start"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "9836"
+        }
+      ],
+      "purl": "pkg:github/lwip-tcpip/lwip@2.1.2",
+      "cpe": "cpe:2.3:a:lwip_project:lwip:2.1.2:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:corejson@3.3.0",
+      "name": "coreJSON",
+      "version": "3.3.0",
+      "supplier": {
+        "name": "Amazon Web Services (FreeRTOS)",
+        "url": [
+          "https://github.com/FreeRTOS/coreJSON"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "compile-db-header"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "stm32h7-can-sniffer/libs/coreJSON/source/include/core_json.h"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "JSON_Validate"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "30"
+        }
+      ],
+      "purl": "pkg:github/FreeRTOS/coreJSON@3.3.0"
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:fatfs@0.15a",
+      "name": "FatFs",
+      "version": "0.15a",
+      "supplier": {
+        "name": "ChaN",
+        "url": [
+          "http://elm-chan.org/fsw/ff/"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-1-Clause",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "compile-db-header"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "stm32h7-can-sniffer/libs/ff15a/source/ff.h"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "f_mount, f_open, f_read"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "250"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lib:lwrb@3.4.1",
+      "name": "LwRB",
+      "version": "3.4.1",
+      "supplier": {
+        "name": "Tilen Majerle",
+        "url": [
+          "https://github.com/MaJerle/lwrb"
+        ]
+      },
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "bsi:component:executable",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:archive",
+          "value": "false"
+        },
+        {
+          "name": "bsi:component:structured",
+          "value": "false"
+        },
+        {
+          "name": "cra:deploymentForm",
+          "value": "statically-linked-into-firmware"
+        },
+        {
+          "name": "cra:versionProvenance",
+          "value": "compile-db-header"
+        },
+        {
+          "name": "cra:evidence",
+          "value": "stm32h7-can-sniffer/build/application/_deps/lwrb-src/lwrb/src/include/lwrb/lwrb.h"
+        },
+        {
+          "name": "cra:linkedSymbols",
+          "value": "lwrb_init, lwrb_write"
+        },
+        {
+          "name": "cra:mapDiscardedSections",
+          "value": "16"
+        }
+      ],
+      "purl": "pkg:github/MaJerle/lwrb@3.4.1"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "firmware:example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+      "dependsOn": [
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app.elf",
+        "lib:stm32_hal_h7@1.11.1",
+        "lib:freertos@11.1.0",
+        "lib:lwip@2.1.2",
+        "lib:corejson@3.3.0",
+        "lib:fatfs@0.15a",
+        "lib:lwrb@3.4.1"
+      ]
+    },
+    {
+      "ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+      "dependsOn": []
+    },
+    {
+      "ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+      "dependsOn": []
+    },
+    {
+      "ref": "artifact:SPI_FullDuplex_ComDMA_CM7_app.elf",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:stm32_hal_h7@1.11.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:freertos@11.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:lwip@2.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:corejson@3.3.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:fatfs@0.15a",
+      "dependsOn": []
+    },
+    {
+      "ref": "lib:lwrb@3.4.1",
+      "dependsOn": []
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete_first_party_only",
+      "assemblies": [
+        "firmware:example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+        "artifact:SPI_FullDuplex_ComDMA_CM7_app.elf",
+        "lib:stm32_hal_h7@1.11.1",
+        "lib:freertos@11.1.0",
+        "lib:lwip@2.1.2",
+        "lib:corejson@3.3.0",
+        "lib:fatfs@0.15a",
+        "lib:lwrb@3.4.1"
+      ]
+    }
+  ],
+  "signature": {
+    "algorithm": "Ed25519",
+    "keyId": "demo-ephemeral-ed25519-key",
+    "publicKey": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "sB_WR9wPFw2IQmN6mQyaOjDdwA6mBsr0EheUNVidu8c"
+    },
+    "value": "G0hMtvD-k5Draf54RIVqwS1JX-REofapieR7J7wGA-kSB7QrRH6jyE0zdKFGCVpsNexqs3uj_99VKIRWMZstBg"
+  }
+}

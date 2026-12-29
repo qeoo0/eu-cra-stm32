@@ -1,0 +1,665 @@
+{
+  "disclaimer": "Engineering readiness tool \u2014 not legal advice.",
+  "targets": [
+    {
+      "id": "stm32h5-zenoh-lwip",
+      "description": "STM32H563ZI \u2014 CubeMX .ioc + FreeRTOS + ST stm32-mw-lwip + Zenoh-Pico + jsmn",
+      "status": "built",
+      "git_commit": "e9e6f7981c48",
+      "has_compile_commands": true,
+      "ioc": [
+        {
+          "file": "firmware.ioc",
+          "Mcu.CPN": "STM32H563ZIT6",
+          "Mcu.Family": "STM32H5",
+          "ProjectManager.DeviceId": "STM32H563ZITx",
+          "ProjectManager.FirmwarePackage": "STM32Cube FW_H5 V1.4.0",
+          "enabled_ips_or_middlewares": [
+            "ETH"
+          ]
+        }
+      ],
+      "header_versions": {
+        "freertos": [
+          {
+            "value": "V10.6.2",
+            "source": "testbed/repos/stm32h5-zenoh-lwip/firmware/Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+          }
+        ],
+        "lwip": [
+          {
+            "value": "2.1.3",
+            "source": "testbed/repos/stm32h5-zenoh-lwip/firmware/Lib/stm32-mw-lwip/src/include/lwip/init.h"
+          }
+        ],
+        "stm32_hal": [
+          {
+            "value": "1.4.0",
+            "source": "testbed/repos/stm32h5-zenoh-lwip/firmware/Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal.c"
+          }
+        ]
+      },
+      "elf_artifacts": [
+        {
+          "file": "firmware.elf",
+          "size_bytes": 5054216,
+          "sha256": "0d357540f78fab1a4f0f7aa1375376a362682ecb9cf9bddac0eb26d0fc10c1d4",
+          "sha512": "155decf0477fa67ee39cf69a0e5337776d557aef4003bdc6cd0312a619589967f96aae0e0e1245ec028581a75dced0b83406f68f4ff2cd5659eb33b66c403b2b",
+          "compiler_comment": [
+            "GCC: (15:13.2.rel1-2) 13.2.1 20231009"
+          ],
+          "nm": {
+            "total_defined_symbols": 2114,
+            "linked_families": {
+              "stm32_hal": [
+                "HAL_Init",
+                "HAL_InitTick"
+              ],
+              "freertos": [
+                "vTaskStartScheduler",
+                "xTaskCreate",
+                "xTaskCreateStatic",
+                "vTaskDelay"
+              ],
+              "cmsis_rtos2": [
+                "osKernelStart",
+                "osKernelInitialize",
+                "osThreadNew"
+              ],
+              "lwip": [
+                "lwip_init",
+                "tcp_input",
+                "netif_add",
+                "tcpip_init",
+                "dhcp_start"
+              ],
+              "zenoh_pico": [
+                "z_open",
+                "z_config_default"
+              ]
+            }
+          },
+          "dwarf": {
+            "has_debug_macro_section": true,
+            "has_debug_str_section": true
+          }
+        }
+      ],
+      "bin_artifacts": [
+        {
+          "file": "firmware.bin",
+          "size_bytes": 257380,
+          "sha256": "569cef599e3f6d8080ed609c05569a8e7f5ded31eab1e2782d689b23f37afea1",
+          "sha512": "38d611f2f62a5b6911e37ee7144f4384e5b5c755f042d33606c9a188be7d6b42c0912170859fb43a10c0cae70a71e0d50b903ca55b168fc65b29189c83cc385d"
+        }
+      ],
+      "map_analysis": [
+        {
+          "file": "firmware.map",
+          "archive_members_included": {
+            "libc_nano.a": 37,
+            "libg_nano.a": 103,
+            "libgcc.a": 6,
+            "liblwipcore.a": 54,
+            "libzenohpico.a": 169
+          },
+          "discarded_sections_total": 29536,
+          "discarded_text_functions": 1735,
+          "discarded_by_middleware": {
+            "freertos": 1429,
+            "lwip": 5391,
+            "stm32_hal": 3065,
+            "zenoh_pico": 18015
+          },
+          "sample_discarded_middleware_functions": [
+            {
+              "section": ".text.stats_task",
+              "object": "CMakeFiles/firmware.dir/Core/Src/app_freertos.c.obj"
+            },
+            {
+              "section": ".text.xEventGroupSync",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/event_groups.c.obj"
+            },
+            {
+              "section": ".text.vEventGroupDelete",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/event_groups.c.obj"
+            },
+            {
+              "section": ".text.xEventGroupGetStaticBuffer",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/event_groups.c.obj"
+            },
+            {
+              "section": ".text.uxEventGroupGetNumber",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/event_groups.c.obj"
+            },
+            {
+              "section": ".text.vEventGroupSetNumber",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/event_groups.c.obj"
+            },
+            {
+              "section": ".text.xQueueGenericReset",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            },
+            {
+              "section": ".text.xQueueGenericGetStaticBuffers",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            },
+            {
+              "section": ".text.xQueueGetMutexHolder",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            },
+            {
+              "section": ".text.xQueueGetMutexHolderFromISR",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            },
+            {
+              "section": ".text.xQueuePeek",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            },
+            {
+              "section": ".text.xQueuePeekFromISR",
+              "object": "CMakeFiles/firmware.dir/Middlewares/Third_Party/FreeRTOS/Source/queue.c.obj"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stm32h7-flexptp",
+      "description": "STM32H743ZI \u2014 STM32H7 HAL + FreeRTOS + CMSIS-RTOS2 + upstream lwIP + flexPTP",
+      "status": "built",
+      "git_commit": "8aa610a486fa",
+      "has_compile_commands": true,
+      "ioc": [],
+      "header_versions": {
+        "freertos_fetched": [
+          {
+            "value": "V11.1.0+",
+            "source": "testbed/repos/stm32h7-flexptp/build/_deps/freertos_kernel-src/include/task.h"
+          }
+        ],
+        "lwip": [
+          {
+            "value": "2.2.2",
+            "source": "testbed/repos/stm32h7-flexptp/Modules/lwip/src/include/lwip/init.h"
+          }
+        ],
+        "stm32_hal": [
+          {
+            "value": "1.11.5",
+            "source": "testbed/repos/stm32h7-flexptp/Drivers/stm32h7xx-hal-driver/Src/stm32h7xx_hal.c"
+          }
+        ]
+      },
+      "elf_artifacts": [
+        {
+          "file": "flexptp-demo.elf",
+          "size_bytes": 3078704,
+          "sha256": "ee11d51d43fd7fff511c4cecd258a6802a0ed94957a0041f93194ed8f3b0a5ee",
+          "sha512": "6ddc2400555029dd94f16381d90f4c81d8a3728cce3f209bdfad3ffc019727735c6b5a7589a577c6166e4bcec98d9dbea6ed670b067e9af3d6de8ace7cc2cbcd",
+          "compiler_comment": [
+            "GCC: (15:13.2.rel1-2) 13.2.1 20231009"
+          ],
+          "nm": {
+            "total_defined_symbols": 1471,
+            "linked_families": {
+              "stm32_hal": [
+                "HAL_Init",
+                "HAL_InitTick"
+              ],
+              "freertos": [
+                "vTaskStartScheduler",
+                "xTaskCreate",
+                "vTaskDelay"
+              ],
+              "cmsis_rtos2": [
+                "osKernelStart",
+                "osKernelInitialize",
+                "osThreadNew"
+              ],
+              "lwip": [
+                "lwip_init",
+                "tcp_input",
+                "netif_add",
+                "tcpip_init",
+                "dhcp_start"
+              ]
+            }
+          },
+          "dwarf": {
+            "has_debug_macro_section": true,
+            "has_debug_str_section": true
+          }
+        }
+      ],
+      "bin_artifacts": [
+        {
+          "file": "flexptp-demo.bin",
+          "size_bytes": 207916,
+          "sha256": "31459f5cf91bb9ba6929849c9e2dfc43a8efc3816ae94fcaf37fac4facb531f9",
+          "sha512": "ef7f6ab8b810a116272a5039a36229678f656ae783015e1d7252dd68470766d859fa1623693f9ad6e0d664f8eb2f547f3735fded4764e9d6ea8f35a4ff16199e"
+        }
+      ],
+      "map_analysis": [
+        {
+          "file": "flexptp-demo.map",
+          "archive_members_included": {
+            "libH7HAL.a": 15,
+            "libc.a": 43,
+            "libembfmt.a": 3,
+            "libflexptp.a": 51,
+            "libfreertos_kernel.a": 10,
+            "libg.a": 77,
+            "libgcc.a": 9,
+            "liblwipcore.a": 47,
+            "libm.a": 12
+          },
+          "discarded_sections_total": 2991,
+          "discarded_text_functions": 527,
+          "discarded_by_middleware": {
+            "freertos": 104,
+            "lwip": 769,
+            "stm32_hal": 265
+          },
+          "sample_discarded_middleware_functions": [
+            {
+              "section": ".text.hook_unknown_ethertype",
+              "object": "CMakeFiles/flexptp-demo.dir/Src/ethernet/ethernet_lwip.c.obj"
+            },
+            {
+              "section": ".text.sys_jiffies",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_arch_msleep",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_mutex_free",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_sem_new",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_sem_signal",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_arch_sem_wait",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_sem_free",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_mbox_trypost_fromisr",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_arch_mbox_tryfetch",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.sys_mbox_free",
+              "object": "CMakeFiles/flexptp-demo.dir/Modules/lwip_port/sys_arch.c.obj"
+            },
+            {
+              "section": ".text.netif_input",
+              "object": "Modules/liblwipcore.a(netif.c.obj)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stm32f4-mongoose-minimal",
+      "description": "STM32F429ZI \u2014 Makefile (-g3) + CMSIS_5 + cmsis_device_f4 + vendored Mongoose",
+      "status": "built",
+      "git_commit": "6fdef2367052",
+      "has_compile_commands": false,
+      "ioc": [],
+      "header_versions": {
+        "mongoose": [
+          {
+            "value": "7.24",
+            "source": "testbed/repos/mongoose/tutorials/stm32/nucleo-f429zi/minimal/mongoose/mongoose.h"
+          }
+        ]
+      },
+      "elf_artifacts": [
+        {
+          "file": "firmware.elf",
+          "size_bytes": 1623620,
+          "sha256": "654168f78e411d7fadb829f49d85f2a9136e6a2b7a598233124612a524c037f1",
+          "sha512": "0f73e716825abc704ebe1758ec1145003a94fc67ee961efdbe0717558c440484309fa1e52c8b0e55260bd5afce92699f3e9fb8f400c6d9334a1e966d2dcdaf93",
+          "compiler_comment": [
+            "GCC: (15:13.2.rel1-2) 13.2.1 20231009"
+          ],
+          "nm": {
+            "total_defined_symbols": 732,
+            "linked_families": {
+              "mongoose": [
+                "mg_mgr_init",
+                "mg_mgr_poll",
+                "mg_http_listen"
+              ]
+            }
+          },
+          "dwarf": {
+            "has_debug_macro_section": true,
+            "has_debug_str_section": true
+          }
+        }
+      ],
+      "bin_artifacts": [
+        {
+          "file": "firmware.bin",
+          "size_bytes": 101728,
+          "sha256": "6166d2ab3745f4880ea4f5eddfce5cf97f3f51d81f3ae903a9aaf1b4adb5bc2a",
+          "sha512": "94c46b35fd27346d617a923ed0fcb291dd8152c59afceda504a7618d75e6b54a7cd08a859b827689f61e4dc8190420e25e4789ddcce6f508b3578e12f194d608"
+        }
+      ],
+      "map_analysis": [
+        {
+          "file": "firmware.map",
+          "archive_members_included": {
+            "libc_nano.a": 40,
+            "libgcc.a": 14
+          },
+          "discarded_sections_total": 779,
+          "discarded_text_functions": 250,
+          "discarded_by_middleware": {
+            "mongoose": 229
+          },
+          "sample_discarded_middleware_functions": []
+        }
+      ]
+    },
+    {
+      "id": "stm32h7-can-sniffer",
+      "description": "STM32H745ZI \u2014 CubeH7 + FreeRTOS-LTS + lwIP + mbedTLS + coreJSON + MCUboot signed image",
+      "status": "built",
+      "git_commit": "f4171157c3b9",
+      "has_compile_commands": true,
+      "ioc": [],
+      "header_versions": {
+        "freertos": [
+          {
+            "value": "V10.3.1",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+          }
+        ],
+        "freertos_fetched": [
+          {
+            "value": "V11.1.0",
+            "source": "testbed/repos/stm32h7-can-sniffer/build/bootloader/_deps/freertos_kernel-src/FreeRTOS/FreeRTOS-Kernel/include/task.h"
+          },
+          {
+            "value": "V11.1.0",
+            "source": "testbed/repos/stm32h7-can-sniffer/build/application/_deps/freertos_kernel-src/FreeRTOS/FreeRTOS-Kernel/include/task.h"
+          }
+        ],
+        "lwip": [
+          {
+            "value": "2.2.2",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/lwip-tcpip/src/include/lwip/init.h"
+          },
+          {
+            "value": "2.1.2",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/include/lwip/init.h"
+          }
+        ],
+        "mbedtls": [
+          {
+            "value": "3.0.0",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/mcuboot/ext/mbedtls-asn1/include/mbedtls/build_info.h"
+          },
+          {
+            "value": "3.6.5",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/mbedtls/include/mbedtls/build_info.h"
+          },
+          {
+            "value": "2.16.2",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/mbedTLS/include/mbedtls/version.h"
+          }
+        ],
+        "stm32_hal": [
+          {
+            "value": "1.11.1",
+            "source": "testbed/repos/stm32h7-can-sniffer/libs/STM32_HAL/STM32H7/Drivers/STM32H7xx_HAL_Driver/Src/stm32h7xx_hal.c"
+          },
+          {
+            "value": "1.11.1",
+            "source": "testbed/repos/stm32h7-can-sniffer/STM32CubeIDE/CM7/Drivers/STM32H7xx_HAL_Driver/stm32h7xx_hal.c"
+          },
+          {
+            "value": "1.11.1",
+            "source": "testbed/repos/stm32h7-can-sniffer/STM32CubeIDE/CM4/Drivers/STM32H7xx_HAL_Driver/stm32h7xx_hal.c"
+          }
+        ]
+      },
+      "elf_artifacts": [
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_app.elf",
+          "size_bytes": 4603188,
+          "sha256": "e8e3ae96637dd1ccc34a225f7361cf8c955756c7e3554dd61b0dbb1440e4a010",
+          "sha512": "2162a865083b8d9fdb7bd262120c05be3e1f863dda6a6b2d8e3a7e5e0401ad3e572c9f3c9ecc925df927c8c8c81d3cf03fdbdcf7a13075340c30cc14239a414d",
+          "compiler_comment": [
+            "GCC: (15:13.2.rel1-2) 13.2.1 20231009"
+          ],
+          "nm": {
+            "total_defined_symbols": 1904,
+            "linked_families": {
+              "stm32_hal": [
+                "HAL_Init",
+                "HAL_InitTick",
+                "HAL_Delay"
+              ],
+              "freertos": [
+                "vTaskStartScheduler",
+                "xTaskCreateStatic",
+                "vTaskDelay"
+              ],
+              "lwip": [
+                "lwip_init",
+                "tcp_input",
+                "netif_add",
+                "dhcp_start"
+              ]
+            }
+          },
+          "dwarf": {
+            "has_debug_macro_section": true,
+            "has_debug_str_section": true
+          }
+        },
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_boot.elf",
+          "size_bytes": 3252652,
+          "sha256": "da47b369d82a0672a0b142714bb2c2bd8942db980f19cfdb7399228a7494971d",
+          "sha512": "29b0a10de12ecb478f991b1815dda014a1a0b82daeee0b93cc4befad81b393f7656d45200d9f6663d408a6877272169b676db1c4ee6157f0fd0b385fb6be697c",
+          "compiler_comment": [
+            "GCC: (15:13.2.rel1-2) 13.2.1 20231009"
+          ],
+          "nm": {
+            "total_defined_symbols": 1277,
+            "linked_families": {
+              "mbedtls": [
+                "mbedtls_sha256_init",
+                "mbedtls_aes_init"
+              ],
+              "mcuboot": [
+                "boot_go"
+              ]
+            }
+          },
+          "dwarf": {
+            "has_debug_macro_section": true,
+            "has_debug_str_section": true
+          }
+        }
+      ],
+      "bin_artifacts": [
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_app-signed-encrypted-padded.bin",
+          "size_bytes": 393216,
+          "sha256": "b0e4d264694ba13459a86d68b000c263f88430a5bee4a85e11853eb6d81fe05d",
+          "sha512": "1dfc9f1644ec2bf87e059dc21f371a4e8bbad6f451ac9694b9309e64435f73a412499b212023daeb0327afc1740c503dbda629042df7782d72c15f1584fe27bd"
+        },
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_app-signed.bin",
+          "size_bytes": 313527,
+          "sha256": "49cae2e0cfc018be498cbad3732d6446ce0b265ad3f6c4833aca053b9185a230",
+          "sha512": "6e920f525f929ddff1ff83d4bc83059da9e025a1f34a07a7b69d952b7e0047a4c9e2538135e78c83c1c6f282ee3152db4b0dd417bc610595f2de39333db108fa"
+        },
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_app.bin",
+          "size_bytes": 313376,
+          "sha256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289",
+          "sha512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0"
+        },
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_boot.bin",
+          "size_bytes": 108176,
+          "sha256": "0dd4c5b0291ac543247506ac1e3ca8e392773b969317c7ea66d5560f1b37c0c2",
+          "sha512": "e5cd5d68552ffb5a111a1b56ed698fda666f23c41730ec455cd4fbd77a71f056154939b20996b8cc47359e7b2e7f2bc5e0aab3ac5524d9462cb7d83fcf743a94"
+        }
+      ],
+      "map_analysis": [
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_app.map",
+          "archive_members_included": {
+            "libc_nano.a": 117,
+            "libfreertos_kernel.a": 10,
+            "libgcc.a": 5,
+            "liblwrb.a": 1
+          },
+          "discarded_sections_total": 34033,
+          "discarded_text_functions": 1079,
+          "discarded_by_middleware": {
+            "freertos": 334,
+            "lwip": 9836,
+            "stm32_hal": 23894
+          },
+          "sample_discarded_middleware_functions": [
+            {
+              "section": ".text.dhcp_set_struct",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c.obj"
+            },
+            {
+              "section": ".text.dhcp_cleanup",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c.obj"
+            },
+            {
+              "section": ".text.dhcp_inform",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c.obj"
+            },
+            {
+              "section": ".text.dhcp_release",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c.obj"
+            },
+            {
+              "section": ".text.dhcp_stop",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c.obj"
+            },
+            {
+              "section": ".text.etharp_find_addr",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/etharp.c.obj"
+            },
+            {
+              "section": ".text.etharp_get_entry",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/etharp.c.obj"
+            },
+            {
+              "section": ".text.igmp_stop",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/igmp.c.obj"
+            },
+            {
+              "section": ".text.igmp_joingroup",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/igmp.c.obj"
+            },
+            {
+              "section": ".text.igmp_leavegroup",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/igmp.c.obj"
+            },
+            {
+              "section": ".text.ip4_addr_netmask_valid",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/ip4_addr.c.obj"
+            },
+            {
+              "section": ".text.ip4addr_aton",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_app.dir/libs/STM32_HAL/STM32H7/Middlewares/Third_Party/LwIP/src/core/ipv4/ip4_addr.c.obj"
+            }
+          ]
+        },
+        {
+          "file": "SPI_FullDuplex_ComDMA_CM7_boot.map",
+          "archive_members_included": {
+            "libc_nano.a": 98,
+            "libgcc.a": 5
+          },
+          "discarded_sections_total": 6919,
+          "discarded_text_functions": 287,
+          "discarded_by_middleware": {
+            "mbedtls": 2461,
+            "mcuboot": 2916,
+            "stm32_hal": 510
+          },
+          "sample_discarded_middleware_functions": [
+            {
+              "section": ".text.mbedtls_aes_xts_init",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_xts_free",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_setkey_dec",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_xts_setkey_enc",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_xts_setkey_dec",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_crypt_cbc",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_crypt_xts",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_crypt_cfb128",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_crypt_cfb8",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_crypt_ofb",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_aes_self_test",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/aes.c.obj"
+            },
+            {
+              "section": ".text.mbedtls_ct_memcmp",
+              "object": "CMakeFiles/SPI_FullDuplex_ComDMA_CM7_boot.dir/libs/mbedtls/library/constant_time.c.obj"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Raw cloned testbed repositories (large third-party trees)
+testbed/repos/
+
+# Compiled firmware binaries and linker maps (reproducible locally)
+testbed/artifacts/*/*.elf
+testbed/artifacts/*/*.bin
+testbed/artifacts/*/*.hex
+testbed/artifacts/*/*.map
+testbed/artifacts/*/*.out
+testbed/artifacts/*/*.axf
+testbed/artifacts/*/*.ioc
+testbed/artifacts/*/compile_commands.json
+cra-out/
+
+# Keep ground-truth JSON and reference SBOMs tracked
+!testbed/artifacts/testbed_ground_truth.json
+!testbed/reference/*.json
+
+# Never commit signing/encryption keys
+.keys/
+*.pem
+*.key
+
+# Python / IDE / OS noise
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+*.swp

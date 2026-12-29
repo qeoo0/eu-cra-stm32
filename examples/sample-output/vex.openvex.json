@@ -1,0 +1,136 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.invalid/vex/stm32h7-industrial-gateway-fw-1.0.0",
+  "author": "security@example-industrial.invalid",
+  "timestamp": "2026-12-29T08:47:32Z",
+  "version": 1,
+  "tooling": "cra-stm32/0.3.0",
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2020-22283",
+        "description": "Buffer overflow in icmp6_send_response_with_addrs_and_netif() (ST SA0037)."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (icmp6_send_response_with_addrs_and_netif) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2020-22284",
+        "description": "Buffer overflow in zepif_linkoutput() when using 6LoWPAN over ZEP."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (zepif_linkoutput) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-87121",
+        "description": "Out-of-bounds write in lwIP MQTT client incoming packet parsing."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (mqtt_parse_incoming, mqtt_client_connect, mqtt_tcp_recv_cb) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-91018",
+        "description": "Double free in lwIP 6LoWPAN handling."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (lowpan6_input, lowpan6_output) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-8836",
+        "description": "Vulnerability in lwIP SNMPv3 agent processing."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (snmpv3_get_user, snmp_init) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-133944",
+        "description": "Out-of-bounds read in dns_compare_name() invoked by dns_recv()."
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0",
+          "identifiers": {
+            "purl": "pkg:generic/example-industrial/stm32h7-industrial-gateway-fw@1.0.0"
+          },
+          "hashes": {
+            "sha-512": "e195d4e37e24e2f02f15469531913e3815c435ecc7271c1fbacdcc129c950bf671072328fa29639dc77201ac9babe9fca293990ad87505fc48511ead9ebba0b0",
+            "sha-256": "873c7e04fb25d358ce5865c877fbd28f7fcaafd06af3b73acade8b4b41644289"
+          }
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "Vulnerable symbol(s) (dns_compare_name, dns_recv) are absent from SPI_FullDuplex_ComDMA_CM7_app.elf symbol table (module not compiled/linked).",
+      "justification": "vulnerable_code_not_present"
+    }
+  ]
+}

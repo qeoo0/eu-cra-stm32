@@ -1,0 +1,466 @@
+{
+  "disclaimer": "Engineering readiness tool \u2014 not legal advice.",
+  "standards": [
+    "BSI TR-03183-2 v2.1.0 (2025-08-20)",
+    "CISA 2026 Minimum Elements for a Software Bill of Materials (2026-07-29)"
+  ],
+  "audits": [
+    {
+      "file": "stm32cubef4_sbom_cdx.json",
+      "bom_format": "CycloneDX",
+      "spec_version": "1.5",
+      "timestamp": "2026-10-29T14:46:15Z",
+      "package_name": "STM32CubeF4",
+      "package_version": "1.29.0",
+      "package_license": "SOFTWARE PACKAGE LICENSE AGREEMENT (SLA0048)",
+      "tools": [
+        {
+          "vendor": "Black Duck",
+          "name": "Hub",
+          "version": "2026.7.0"
+        },
+        {
+          "vendor": "CycloneDX",
+          "name": "cyclonedx-core-java",
+          "version": "5.0.5"
+        }
+      ],
+      "authors": [
+        {
+          "name": "STMicroelectronics NV"
+        }
+      ],
+      "total_components": 140,
+      "metrics": {
+        "with_version": 140,
+        "with_purl": 1,
+        "with_cpe": 7,
+        "with_license": 139,
+        "with_spdx_id_or_expression": 76,
+        "with_any_hash": 0,
+        "with_sha512": 0,
+        "with_supplier": 0,
+        "with_supplier_contact": 0,
+        "with_bsi_file_properties": 0,
+        "dependency_entries": 7,
+        "dependency_ref_coverage": 7,
+        "total_refs": 141,
+        "embedded_vulnerabilities": 0,
+        "compositions_count": 0,
+        "lifecycles_count": 0
+      },
+      "duplicate_component_names_count": 5,
+      "duplicate_component_names_sample": [
+        "fatfs module",
+        "freertos real time kernel",
+        "libjpeg",
+        "lwip",
+        "mbedtls"
+      ],
+      "middleware_counts": {
+        "fatfs": 4,
+        "freertos": 5,
+        "libjpeg": 3,
+        "lwip": 4,
+        "mbedtls": 2
+      },
+      "middleware_hits": {
+        "mbedtls": [
+          {
+            "name": "MbedTLS",
+            "version": "mbed-tls-v2.16.2_20241010",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "MbedTLS",
+            "version": "mbed-tls-v2.16.2_20241010",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "fatfs": [
+          {
+            "name": "FatFS",
+            "version": "r0.12c_stm32cube_20260925",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "FatFs Module",
+            "version": "R0.12c",
+            "purl": null,
+            "cpe": "cpe:2.3:a:elm-chan:fatfs:0.12:c:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FatFs Module",
+            "version": "R0.12c",
+            "purl": null,
+            "cpe": "cpe:2.3:a:elm-chan:fatfs:0.12:c:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "STM32_FatFS",
+            "version": "R0.12C / ST modified 20260925",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "freertos": [
+          {
+            "name": "FreeRTOS",
+            "version": "v10.3.1_20261016",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "ARM-software/CMSIS-FreeRTOS",
+            "version": "10.3.1",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel",
+            "version": "V10.3.1",
+            "purl": null,
+            "cpe": "cpe:2.3:a:amazon:freertos:10.3.1:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel",
+            "version": "V10.3.1",
+            "purl": null,
+            "cpe": "cpe:2.3:a:amazon:freertos:10.3.1:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel_STM32",
+            "version": "v10.3.1 / ST modified 20230818",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "libjpeg": [
+          {
+            "name": "LibJPEG",
+            "version": "v8d_20261016",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "libjpeg",
+            "version": "8d",
+            "purl": null,
+            "cpe": "cpe:2.3:a:debian_package:libjpeg-progs:8d:1\\+deb7u1:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "libjpeg_STM32",
+            "version": "v8d_20261016",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "lwip": [
+          {
+            "name": "LwIP",
+            "version": "v2.1.2_20260921",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP",
+            "version": "2.1.2",
+            "purl": null,
+            "cpe": "cpe:2.3:a:debian_package:liblwip-dev:2.1.2:dfsg1-1:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP",
+            "version": "2.1.2",
+            "purl": null,
+            "cpe": "cpe:2.3:a:debian_package:liblwip-dev:2.1.2:dfsg1-1:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP_STM32",
+            "version": "v2.1.2 / ST modified 20260921",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ]
+      },
+      "suspicious_cpes": [
+        {
+          "name": "libjpeg",
+          "version": "8d",
+          "cpe": "cpe:2.3:a:debian_package:libjpeg-progs:8d:1\\+deb7u1:*:*:*:*:*:*"
+        },
+        {
+          "name": "lwIP",
+          "version": "2.1.2",
+          "cpe": "cpe:2.3:a:debian_package:liblwip-dev:2.1.2:dfsg1-1:*:*:*:*:*:*"
+        },
+        {
+          "name": "lwIP",
+          "version": "2.1.2",
+          "cpe": "cpe:2.3:a:debian_package:liblwip-dev:2.1.2:dfsg1-1:*:*:*:*:*:*"
+        }
+      ],
+      "mbedtls_missing_cpe_and_purl_count": 2,
+      "checks": {
+        "bsi_spec_version_ge_1_6": false,
+        "bsi_author_contact_present": false,
+        "bsi_root_sha512_present": false,
+        "bsi_all_components_sha512": false,
+        "bsi_all_components_supplier_contact": false,
+        "bsi_file_properties_present": false,
+        "bsi_compositions_completeness_declared": false,
+        "bsi_no_embedded_vulnerabilities": true,
+        "cisa_author_signature_present": false,
+        "cisa_generation_context_present": false
+      }
+    },
+    {
+      "file": "stm32cubeh7_sbom_cdx.json",
+      "bom_format": "CycloneDX",
+      "spec_version": "1.5",
+      "timestamp": "2026-10-01T08:17:49Z",
+      "package_name": "STM32CubeH7",
+      "package_version": "1.13.1",
+      "package_license": "SOFTWARE PACKAGE LICENSE AGREEMENT (SLA0048)",
+      "tools": [
+        {
+          "vendor": "Black Duck",
+          "name": "Hub",
+          "version": "2026.7.0"
+        },
+        {
+          "vendor": "CycloneDX",
+          "name": "cyclonedx-core-java",
+          "version": "5.0.5"
+        }
+      ],
+      "authors": [
+        {
+          "name": "STMicroelectronics NV"
+        }
+      ],
+      "total_components": 122,
+      "metrics": {
+        "with_version": 122,
+        "with_purl": 3,
+        "with_cpe": 7,
+        "with_license": 121,
+        "with_spdx_id_or_expression": 76,
+        "with_any_hash": 0,
+        "with_sha512": 0,
+        "with_supplier": 0,
+        "with_supplier_contact": 0,
+        "with_bsi_file_properties": 0,
+        "dependency_entries": 8,
+        "dependency_ref_coverage": 8,
+        "total_refs": 123,
+        "embedded_vulnerabilities": 0,
+        "compositions_count": 0,
+        "lifecycles_count": 0
+      },
+      "duplicate_component_names_count": 6,
+      "duplicate_component_names_sample": [
+        "fatfs module",
+        "freertos real time kernel",
+        "libjpeg",
+        "lwip",
+        "mbedtls",
+        "open-amp"
+      ],
+      "middleware_counts": {
+        "fatfs": 4,
+        "freertos": 5,
+        "libjpeg": 3,
+        "lwip": 4,
+        "mbedtls": 2,
+        "openamp": 1
+      },
+      "middleware_hits": {
+        "openamp": [
+          {
+            "name": "OpenAMP",
+            "version": "v2018.10_20200110",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "mbedtls": [
+          {
+            "name": "MbedTLS",
+            "version": "mbed-tls-v2.16.2_20241010",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "MbedTLS",
+            "version": "mbed-tls-v2.16.2_20241010",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "libjpeg": [
+          {
+            "name": "LibJPEG",
+            "version": "v8d_20190329",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "libjpeg",
+            "version": "8d",
+            "purl": null,
+            "cpe": "cpe:2.3:a:debian_package:libjpeg-progs:8d:1\\+deb7u1:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "libjpeg_STM32",
+            "version": "v8d_20190329",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "freertos": [
+          {
+            "name": "FreeRTOS",
+            "version": "v10.6.2_20241011",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "ARM-software/CMSIS-FreeRTOS",
+            "version": "10.5.1",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel",
+            "version": "V10.6.2",
+            "purl": null,
+            "cpe": "cpe:2.3:a:amazon:aws-freertos-kernel:10.6.2:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel",
+            "version": "V10.6.2",
+            "purl": "pkg:github/FreeRTOS/FreeRTOS-Kernel@V10.6.2",
+            "cpe": "cpe:2.3:a:amazon:aws-freertos-kernel:10.6.2:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FreeRTOS Real Time Kernel_STM32",
+            "version": "v10.6.2 / ST modified 20241011",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "lwip": [
+          {
+            "name": "LwIP",
+            "version": "v2.2.1_20260817",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP",
+            "version": "2.2.1",
+            "purl": null,
+            "cpe": "cpe:2.3:a:iwip_project:iwip:2.2.1:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP",
+            "version": "2.2.1",
+            "purl": null,
+            "cpe": "cpe:2.3:a:iwip_project:iwip:2.2.1:*:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "lwIP_STM32",
+            "version": "v2.2.1 / ST modified 20260817",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ],
+        "fatfs": [
+          {
+            "name": "FatFS",
+            "version": "r0.12c_stm32cube_20260925",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          },
+          {
+            "name": "FatFs Module",
+            "version": "R0.12c",
+            "purl": null,
+            "cpe": "cpe:2.3:a:elm-chan:fatfs:0.12:c:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "FatFs Module",
+            "version": "R0.13b",
+            "purl": null,
+            "cpe": "cpe:2.3:a:elm-chan:fatfs:0.13:b:*:*:*:*:*:*",
+            "has_hashes": false
+          },
+          {
+            "name": "STM32_FatFS",
+            "version": "R0.12C / ST modified 20240212",
+            "purl": null,
+            "cpe": null,
+            "has_hashes": false
+          }
+        ]
+      },
+      "suspicious_cpes": [
+        {
+          "name": "libjpeg",
+          "version": "8d",
+          "cpe": "cpe:2.3:a:debian_package:libjpeg-progs:8d:1\\+deb7u1:*:*:*:*:*:*"
+        }
+      ],
+      "mbedtls_missing_cpe_and_purl_count": 2,
+      "checks": {
+        "bsi_spec_version_ge_1_6": false,
+        "bsi_author_contact_present": false,
+        "bsi_root_sha512_present": false,
+        "bsi_all_components_sha512": false,
+        "bsi_all_components_supplier_contact": false,
+        "bsi_file_properties_present": false,
+        "bsi_compositions_completeness_declared": false,
+        "bsi_no_embedded_vulnerabilities": true,
+        "cisa_author_signature_present": false,
+        "cisa_generation_context_present": false
+      }
+    }
+  ]
+}

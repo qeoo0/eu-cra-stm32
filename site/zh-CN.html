@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cra-stm32 — 面向 STM32Cube + FreeRTOS 的离线欧盟 CRA 合规工程 CLI</title>
+  <meta name="description" content="开源、默认纯离线 CLI，直接从 STM32Cube + FreeRTOS 构建产物生成符合 BSI TR-03183-2 / CISA 2026 的 CycloneDX 1.6 SBOM、JSF Ed25519 签名、独立 OpenVEX 与 Annex VII / Article 14 草稿。Engineering readiness tool — not legal advice.">
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f4c81;
+      --pass: #15803d;
+      --pass-bg: #dcfce7;
+      --fail: #b91c1c;
+      --fail-bg: #fee2e2;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+      --code-bg: #0b1220;
+      --code-ink: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    .disclaimer-bar {
+      background: #1e293b;
+      color: #f8fafc;
+      text-align: center;
+      font-size: 0.85rem;
+      padding: 0.55rem 1rem;
+    }
+    .disclaimer-bar strong { color: #fde68a; }
+    .disclaimer-bar a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    header.hero {
+      background: linear-gradient(135deg, #0b192c 0%, #0f4c81 100%);
+      color: #ffffff;
+      padding: 3.5rem 1.25rem 3rem;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.2rem; }
+    .badge {
+      display: inline-block; font-size: 0.78rem; font-weight: 600;
+      padding: 0.25rem 0.65rem; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); color: #f8fafc;
+    }
+    .badge.active { background: rgba(251, 191, 36, 0.22); border-color: #fbbf24; color: #fef08a; }
+    header h1 { margin: 0 0 0.75rem; font-size: clamp(1.8rem, 3.8vw, 2.55rem); line-height: 1.2; }
+    header p.lead { margin: 0 0 1.5rem; max-width: 720px; font-size: 1.05rem; color: #e2e8f0; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .btn { display: inline-block; text-decoration: none; font-weight: 600; padding: 0.7rem 1.2rem; border-radius: 6px; font-size: 0.95rem; }
+    .btn-primary { background: #ffffff; color: #0f4c81; }
+    .btn-secondary { background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.55); }
+    main { padding: 2rem 1.25rem 3.5rem; }
+    section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.5rem 1.65rem; margin-bottom: 1.5rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    h2 { margin: 0 0 0.85rem; font-size: 1.32rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.45rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.9rem; margin-top: 0.75rem; }
+    .metric { background: var(--bg); border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.9rem 1rem; }
+    .metric .num { font-size: 1.55rem; font-weight: 700; color: var(--accent); line-height: 1.15; }
+    .metric .label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
+    .pill {
+      display: inline-block; padding: 0.15rem 0.48rem; border-radius: 4px; font-size: 0.78rem;
+      font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .pill.pass { background: var(--pass-bg); color: var(--pass); }
+    .pill.fail { background: var(--fail-bg); color: var(--fail); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    pre {
+      background: var(--code-bg); color: var(--code-ink); padding: 1rem 1.1rem; border-radius: 6px;
+      overflow-x: auto; font-size: 0.85rem; line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; margin: 0.75rem 0;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em; background: #eef2f6; padding: 0.1rem 0.32rem; border-radius: 3px;
+    }
+    pre code { background: transparent; padding: 0; font-size: inherit; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; }
+    .scope-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem 1.15rem; background: #f8fafc; }
+    .scope-box h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .scope-box ul { margin: 0; padding-left: 1.2rem; color: #334155; font-size: 0.92rem; }
+    .scope-box li { margin-bottom: 0.35rem; }
+    .table-wrap { overflow-x: auto; }
+    footer { background: #0f172a; color: #cbd5e1; padding: 1.75rem 1.25rem; font-size: 0.86rem; }
+    footer strong { color: #fde68a; }
+    footer a { color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="disclaimer-bar">
+    <strong>工程合规准备工具 — 非法律建议。</strong>（Engineering readiness tool — not legal advice.）仅输出技术 SBOM、OpenVEX 与 Annex VII 草稿，不替代法律顾问或公告机构评定。
+    &nbsp;|&nbsp; <a href="index.html">English</a>
+  </div>
+
+  <header class="hero">
+    <div class="container">
+      <div class="badges">
+        <span class="badge active">Article 14 已于 2026-09-11 生效</span>
+        <span class="badge">CRA 全面生效：2027-12-11</span>
+        <span class="badge">公报指南 C/2026/6013</span>
+        <span class="badge">纯离线 CLI · v0.3.0</span>
+      </div>
+      <h1>直接从 STM32Cube + FreeRTOS 构建产物生成 EU CRA 合规证据</h1>
+      <p class="lead">
+        原厂软件包 SBOM 无法直接通过欧洲审计。<code>cra-stm32</code> 在本地直接解析
+        <code>.elf</code>、<code>.bin</code>、<code>.map</code>、<code>.ioc</code> 与 <code>compile_commands.json</code>
+        — 零云端上传 — 输出通过官方 Schema 校验且支持 <strong>Ed25519 JSF 签名</strong> 的 CycloneDX 1.6 SBOM、
+        独立 OpenVEX 可达性证据及 Annex VII / Article 14 草稿文档包。
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/qeoo0/eu-cra-stm32">访问 GitHub 仓库</a>
+        <a class="btn btn-secondary" href="#quickstart">快速上手命令</a>
+        <a class="btn btn-secondary" href="#benchmark">ST 实测对比 (1/11 vs 12/12)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="proof">
+      <h2>覆盖生态与真实固件靶场验证</h2>
+      <p>
+        支持 <strong>12 个 STM32 HAL 家族</strong>（<code>F0</code>、<code>F1</code>、<code>F4</code>、<code>F7</code>、
+        <code>G0</code>、<code>G4</code>、<code>H5</code>、<code>H7</code>、<code>L4</code>、<code>U5</code>、
+        <code>WB</code>、<code>WL</code>）以及 FreeRTOS、Eclipse ThreadX、NetX Duo、lwIP、Mbed TLS、wolfSSL、MCUboot、
+        STM32Cube SBSFU、littlefs、Mongoose、zenoh-pico、coreJSON、FatFs 与 LwRB。
+      </p>
+      <div class="metrics">
+        <div class="metric">
+          <div class="num">18 / 18</div>
+          <div class="label">5 个真实 ELF 全部链接组件解析成功（<strong>0 个 <code>unknown</code></strong>）</div>
+        </div>
+        <div class="metric">
+          <div class="num">12 / 12</div>
+          <div class="label">BSI TR-03183-2 &amp; CISA 2026 严格检查全通过（含 JSF Ed25519 签名）</div>
+        </div>
+        <div class="metric">
+          <div class="num">0 errors</div>
+          <div class="label">离线通过官方 CycloneDX 1.6 + JSF 0.82 JSON Schema 校验</div>
+        </div>
+        <div class="metric">
+          <div class="num">100% 本地</div>
+          <div class="label">默认纯离线运行，绝不上传专有固件</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmark">
+      <h2>实测对比：ST 官方包级 SBOM vs. <code>cra-stm32</code> 签名输出</h2>
+      <p>
+        使用 <code>cra-stm32 check-sbom</code> 对比 ST 官方 <code>STM32CubeF4 v1.29.0</code>（<code>2026-10-29</code>）
+        与基于真实 <code>stm32h7-can-sniffer</code> CM7 应用生成的脱敏签名样例（<code>examples/sample-output/sbom.cdx.json</code>）。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>BSI TR-03183-2 v2.1.0 / CISA 2026 检查项</th>
+              <th>ST <code>STM32CubeF4 v1.29.0</code></th>
+              <th><code>cra-stm32</code> 签名输出</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>bsi_spec_version_ge_1_6</code></td><td><span class="pill fail">FAIL</span> <code>1.5</code></td><td><span class="pill pass">PASS</span> <code>1.6</code>（官方 Schema 0 报错）</td></tr>
+            <tr><td><code>bsi_author_contact_present</code></td><td><span class="pill fail">FAIL</span> 无邮箱/URL</td><td><span class="pill pass">PASS</span> 含作者与厂商联系</td></tr>
+            <tr><td><code>bsi_root_sha512_present</code></td><td><span class="pill fail">FAIL</span> 0 哈希</td><td><span class="pill pass">PASS</span> 可部署镜像含 SHA-512</td></tr>
+            <tr><td><code>bsi_components_supplier_contact</code></td><td><span class="pill fail">FAIL</span> 0 / 140</td><td><span class="pill pass">PASS</span> 9 / 9</td></tr>
+            <tr><td><code>bsi_components_spdx_licenses</code></td><td><span class="pill fail">FAIL</span> 76 / 140</td><td><span class="pill pass">PASS</span> 9 / 9（不污染根许可证）</td></tr>
+            <tr><td><code>bsi_file_properties_present</code></td><td><span class="pill fail">FAIL</span> 缺 <code>bsi:component:*</code></td><td><span class="pill pass">PASS</span> 全部齐全</td></tr>
+            <tr><td><code>bsi_dependency_graph_complete_refs</code></td><td><span class="pill fail">FAIL</span> 7 / 141</td><td><span class="pill pass">PASS</span> 10 / 10</td></tr>
+            <tr><td><code>bsi_compositions_declared</code></td><td><span class="pill fail">FAIL</span> 0 条</td><td><span class="pill pass">PASS</span> <code>incomplete_first_party_only</code></td></tr>
+            <tr><td><code>bsi_no_embedded_vulnerabilities</code></td><td><span class="pill pass">PASS</span> 0</td><td><span class="pill pass">PASS</span> 0（独立 OpenVEX）</td></tr>
+            <tr><td><code>cisa_generation_context_present</code></td><td><span class="pill fail">FAIL</span> 缺生命周期</td><td><span class="pill pass">PASS</span> <code>post-build</code></td></tr>
+            <tr><td><code>quality_no_suspicious_distro_cpes</code></td><td><span class="pill fail">FAIL</span> 3× <code>debian_package:*</code></td><td><span class="pill pass">PASS</span> 0（核验过的上游 CPE）</td></tr>
+            <tr><td><code>cisa_author_signature_present</code>（<code>--strict</code>）</td><td><span class="pill warn">未签名</span></td><td><span class="pill pass">PASS</span> JSF 0.82 Ed25519</td></tr>
+            <tr><td><strong>必检项通过数</strong></td><td><span class="pill fail">1 / 11</span>（退出码 <code>1</code>）</td><td><span class="pill pass">12 / 12</span>（<code>--strict</code>，退出码 <code>0</code>）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:0.86rem; color:var(--muted); margin-top:0.75rem;">
+        附加发现：<code>STM32CubeH7 v1.13.1</code> 中两条 lwIP CPE 均存在拼写错误（<code>cpe:2.3:a:iwip_project:iwip:2.2.1</code>），且 CubeF4/CubeH7 中的 Mbed TLS 均缺失 CPE 与 PURL。
+      </p>
+    </section>
+
+    <section id="quickstart">
+      <h2>4 条命令本地快速上手</h2>
+      <p>要求 Python &ge; 3.10（运行时依赖仅 <code>click</code>、<code>PyYAML</code>）与 <code>binutils-arm-none-eabi</code>。签名支持 <code>cryptography</code> 或内置 <code>openssl</code> CLI 回退。</p>
+<pre><code># 1. 本地安装
+pip install -e ".[sign]"
+
+# 2. 生成配置清单与 Ed25519 签名密钥（严禁提交 .keys/）
+cra-stm32 init-config --out cra-stm32.yaml
+cra-stm32 keygen --out-dir .keys --name sbom-ed25519
+
+# 3. 纯离线扫描构建产物、签名 SBOM 并导出 Annex VII / Article 14 草稿
+cra-stm32 scan \
+  --elf build/firmware.elf \
+  --bin build/firmware-signed.bin \
+  --map build/firmware.map \
+  --ioc project.ioc \
+  --compile-db build/compile_commands.json \
+  --source-dir . \
+  --config cra-stm32.yaml \
+  --sign-key .keys/sbom-ed25519.priv.pem \
+  --dossier \
+  --out-dir cra-out
+
+# 4. 验签检查（12/12 严格模式）与 Article 14 瞬时符号分诊
+cra-stm32 verify-sbom cra-out/sbom.cdx.json --public-key .keys/sbom-ed25519.pub.pem
+cra-stm32 check-sbom --strict cra-out/sbom.cdx.json
+cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-2026-49300</code></pre>
+    </section>
+
+    <section id="scope">
+      <h2>透明能力边界</h2>
+      <div class="two-col">
+        <div class="scope-box">
+          <h3>本工具交付内容</h3>
+          <ul>
+            <li>含 SHA-512 哈希与官方 Schema 校验的 CycloneDX 1.6 构建后 SBOM</li>
+            <li>基于 ELF + GNU ld <code>.map</code> 证据的独立 OpenVEX v0.2.0 文件</li>
+            <li>Annex I（13 项 Part I + 8 项 Part II）工程就绪检查与静态配置审计</li>
+            <li>预填 Annex VII 草稿、Article 14 24h/72h/14d 模板及 <code>SECURITY.md</code></li>
+            <li>对齐欧盟官方公报 <code>Communication C/2026/6013</code> 的指引提示</li>
+          </ul>
+        </div>
+        <div class="scope-box">
+          <h3>明确不替代的内容</h3>
+          <ul>
+            <li>欧盟律师提供的正式法律意见或法规解释</li>
+            <li>厂商签署的 Annex V 欧盟符合性声明（DoC）</li>
+            <li>公告机构（Notified Body）第三方合格评定</li>
+            <li>产线物理安全验证（RDP/SWD 熔断、渗透测试、量产密钥灌装）</li>
+            <li>对未知漏洞或未映射漏洞的零风险担保</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p style="margin:0 0 0.4rem;"><strong>工程合规准备工具 — 非法律建议。</strong>（Engineering readiness tool — not legal advice.）</p>
+      <p style="margin:0; font-size:0.82rem; color:#94a3b8;">
+        参考依据：Regulation (EU) 2024/2847 · <code>Communication C/2026/6013</code> · BSI TR-03183-2 v2.1.0 · CISA 2026 ·
+        <a href="https://github.com/qeoo0/eu-cra-stm32">GitHub</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
