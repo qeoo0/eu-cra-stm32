@@ -272,7 +272,8 @@ def _extract_dwarf_compile_units_streaming(
         dr = (cur_dir or "").strip().strip('"')
         if dr and not (nm.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", nm)):
             sep = "\\" if ("\\" in dr and "/" not in dr) else "/"
-            full = f"{dr.rstrip('/\\')}{sep}{nm}"
+            dr_clean = dr.rstrip("/\\")
+            full = f"{dr_clean}{sep}{nm}"
         else:
             full = nm
         if full not in seen:
