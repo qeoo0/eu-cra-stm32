@@ -193,11 +193,20 @@
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.88em;
+      color: var(--ink);
       background: #eef2f6;
-      padding: 0.1rem 0.32rem;
-      border-radius: 3px;
+      border: 1px solid #dbe4ee;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
     }
-    pre code { background: transparent; padding: 0; font-size: inherit; }
+    header.hero code,
+    footer code,
+    .disclaimer-bar code {
+      background: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; }
     .two-col {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));

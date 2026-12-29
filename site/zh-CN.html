@@ -91,9 +91,21 @@
     }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.88em; background: #eef2f6; padding: 0.1rem 0.32rem; border-radius: 3px;
+      font-size: 0.88em;
+      color: var(--ink);
+      background: #eef2f6;
+      border: 1px solid #dbe4ee;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
     }
-    pre code { background: transparent; padding: 0; font-size: inherit; }
+    header.hero code,
+    footer code,
+    .disclaimer-bar code {
+      background: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    pre code { background: transparent; color: inherit; border: none; padding: 0; font-size: inherit; }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; }
     .scope-box { border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem 1.15rem; background: #f8fafc; }
     .scope-box h3 { margin: 0 0 0.5rem; font-size: 1rem; }
@@ -123,8 +135,7 @@
       <p class="lead">
         原厂软件包 SBOM 无法直接通过欧洲审计。<code>cra-stm32</code> 在本地直接解析
         <code>.elf</code>、<code>.bin</code>、<code>.map</code>、<code>.ioc</code> 与 <code>compile_commands.json</code>
-        — 零云端上传 — 输出通过官方 Schema 校验且支持 <strong>Ed25519 JSF 签名</strong> 的 CycloneDX 1.6 SBOM、
-        独立 OpenVEX 可达性证据及 Annex VII / Article 14 草稿文档包。
+        — 零云端上传 — 输出通过官方 Schema 校验且支持 <strong>Ed25519 JSF 签名</strong> 的 CycloneDX 1.6 SBOM、独立 OpenVEX 可达性证据及 Annex VII / Article 14 草稿文档包。
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/qeoo0/eu-cra-stm32">访问 GitHub 仓库</a>
@@ -138,10 +149,7 @@
     <section id="proof">
       <h2>覆盖生态与真实固件靶场验证</h2>
       <p>
-        支持 <strong>12 个 STM32 HAL 家族</strong>（<code>F0</code>、<code>F1</code>、<code>F4</code>、<code>F7</code>、
-        <code>G0</code>、<code>G4</code>、<code>H5</code>、<code>H7</code>、<code>L4</code>、<code>U5</code>、
-        <code>WB</code>、<code>WL</code>）以及 FreeRTOS、Eclipse ThreadX、NetX Duo、lwIP、Mbed TLS、wolfSSL、MCUboot、
-        STM32Cube SBSFU、littlefs、Mongoose、zenoh-pico、coreJSON、FatFs 与 LwRB。
+        支持 <strong>12 个 STM32 HAL 家族</strong>（<code>F0</code>、<code>F1</code>、<code>F4</code>、<code>F7</code>、<code>G0</code>、<code>G4</code>、<code>H5</code>、<code>H7</code>、<code>L4</code>、<code>U5</code>、<code>WB</code>、<code>WL</code>）以及 FreeRTOS、Eclipse ThreadX、NetX Duo、lwIP、Mbed TLS、wolfSSL、MCUboot、STM32Cube SBSFU、littlefs、Mongoose、zenoh-pico、coreJSON、FatFs 与 LwRB。
       </p>
       <div class="metrics">
         <div class="metric">
