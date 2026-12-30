@@ -35,9 +35,9 @@ See [docs/en/05-st-sbom-gap-benchmark.md](docs/en/05-st-sbom-gap-benchmark.md) f
 
 ---
 
-## Core Capabilities (`v0.4.0`)
+## Core Capabilities (`v0.4.1`)
 
-- **Post-build SBOM generation**: Emits schema-valid CycloneDX 1.6 JSON (no embedded `vulnerabilities[]`, `post-build` lifecycle, SHA-512 on `.bin`/`.elf` images, independent component SPDX licenses, complete `dependencies[]`, `compositions[]`, optional JSF 0.82 Ed25519 signature via `cryptography` or `openssl` CLI fallback).
+- **Post-build SBOM generation**: Emits schema-valid CycloneDX 1.6 JSON (no embedded `vulnerabilities[]`, `post-build` lifecycle, SHA-512 on `.bin`/`.elf` images, independent component SPDX licenses, complete `dependencies[]`, `compositions[]`, optional JSF 0.82 Ed25519 signature with automatic RFC 7638 `keyId` thumbprint via `cryptography` or `openssl` CLI fallback).
 - **Shadow-tree-immune version resolution**: `dwarf-macro (.debug_macro)` → `compile-db-header` / `dwarf-cu-header (.debug_info, works with -g2)` → `ioc-metadata` → `source-fallback`. Tested across 4 compiled STM32 repos (5 ELFs) where repos carry 2–3 simultaneous copies of Mbed TLS, FreeRTOS, and lwIP.
 - **Multi-toolchain linker `.map` parser**:
   - **GNU ld** (`arm-none-eabi-gcc`): archive members, single-line & wrapped `--gc-sections` discarded sections, `/tmp/cc*.o` handling, linked object paths, and global symbols.

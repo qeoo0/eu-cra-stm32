@@ -35,9 +35,9 @@ ST 随 `STM32Cube` 发布的 `sbom_cdx.json` 属于**上游源码包级（`pre-b
 
 ---
 
-## 核心能力（`v0.4.0`）
+## 核心能力（`v0.4.1`）
 
-- **构建后 CycloneDX 1.6 SBOM**：不包含内嵌 `vulnerabilities[]`，含 `post-build` 生命周期、部署镜像 SHA-512、独立组件 SPDX 许可证、完整 `dependencies[]` 与 `compositions[]`；支持 JSF 0.82 / Ed25519 签名（`cryptography` 或内置 `openssl` 回退）。
+- **构建后 CycloneDX 1.6 SBOM**：不包含内嵌 `vulnerabilities[]`，含 `post-build` 生命周期、部署镜像 SHA-512、独立组件 SPDX 许可证、完整 `dependencies[]` 与 `compositions[]`；支持 JSF 0.82 / Ed25519 签名并自动生成 RFC 7638 `keyId` 指纹（`cryptography` 或内置 `openssl` 回退）。
 - **抗影子目录误报的 4 级版本溯源**：`dwarf-macro (.debug_macro)` → `compile-db-header` / `dwarf-cu-header (.debug_info，支持标准 -g2)` → `ioc-metadata` → `source-fallback`。
 - **三大工业工具链 `.map` 解析**：
   - **GNU ld**（`arm-none-eabi-gcc`）：归档成员、单行与换行 `--gc-sections` 裁剪段、`/tmp/cc*.o` 单步编译对象、链接对象路径与全局符号。

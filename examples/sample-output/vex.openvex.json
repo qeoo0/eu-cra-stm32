@@ -2,9 +2,9 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://example.invalid/vex/stm32h7-industrial-gateway-fw-1.0.0",
   "author": "security@example-industrial.invalid",
-  "timestamp": "2026-12-29T13:28:14Z",
+  "timestamp": "2026-12-30T07:01:32Z",
   "version": 1,
-  "tooling": "cra-stm32/0.4.0",
+  "tooling": "cra-stm32/0.4.1",
   "statements": [
     {
       "vulnerability": {
@@ -192,7 +192,7 @@
         }
       ],
       "status": "not_affected",
-      "impact_statement": "Feature disabled by configuration guard: Macro LWIP_SNMP is absent from ELF .debug_macro (-g3 build).",
+      "impact_statement": "Feature disabled by configuration guard: Macro LWIP_SNMP is absent from ELF .debug_macro (verified -g3 build for lwip).",
       "justification": "vulnerable_code_not_present"
     },
     {

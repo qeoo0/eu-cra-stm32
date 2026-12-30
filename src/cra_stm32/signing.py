@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import hashlib
 import json
 import os
 import shutil
@@ -308,6 +309,17 @@ def _verify_raw(payload: bytes, sig: bytes, raw_pub: bytes, backend: str) -> boo
         sig_path.unlink(missing_ok=True)
 
 
+def compute_jwk_thumbprint(raw_pub: bytes) -> str:
+    """Return a deterministic RFC 7638 thumbprint keyId for an OKP/Ed25519 public key."""
+    jwk_canon = json.dumps(
+        {"crv": "Ed25519", "kty": "OKP", "x": b64url_encode(raw_pub)},
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    digest = hashlib.sha256(jwk_canon).digest()
+    return f"ed25519:{b64url_encode(digest)[:16]}"
+
+
 def sign_sbom_dict(
     sbom: dict[str, Any],
     private_key_path: Path,
@@ -320,17 +332,17 @@ def sign_sbom_dict(
     signed = copy.deepcopy(sbom)
     signed.pop("signature", None)
 
+    raw_pub = _extract_raw_pub_from_private_key(private_key_path, chosen)
+    resolved_key_id = key_id.strip() if isinstance(key_id, str) and key_id.strip() else compute_jwk_thumbprint(raw_pub)
+
     sig_block: dict[str, Any] = {
         "algorithm": "Ed25519",
-    }
-    if key_id:
-        sig_block["keyId"] = key_id
-
-    raw_pub = _extract_raw_pub_from_private_key(private_key_path, chosen)
-    sig_block["publicKey"] = {
-        "kty": "OKP",
-        "crv": "Ed25519",
-        "x": b64url_encode(raw_pub),
+        "keyId": resolved_key_id,
+        "publicKey": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": b64url_encode(raw_pub),
+        },
     }
     signed["signature"] = sig_block
     payload = canonical_jsf_bytes(signed)
@@ -403,6 +415,6 @@ def verify_sbom_dict(
 
     payload = canonical_jsf_bytes(sbom)
     if _verify_raw(payload, sig_bytes, raw_pub, chosen):
-        key_id = sig.get("keyId") or "unspecified"
+        key_id = sig.get("keyId") or f"{compute_jwk_thumbprint(raw_pub)} (derived)"
         return True, f"Valid JSF Ed25519 signature (keyId={key_id})"
     return False, "Invalid JSF Ed25519 signature (SBOM modified or wrong key)"

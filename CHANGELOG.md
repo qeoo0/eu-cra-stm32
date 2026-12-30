@@ -8,6 +8,15 @@
 
 ## English
 
+### [0.4.1] — 2026-12-30
+
+#### Fixed
+- **Eliminated 12× same-family HAL false positives (`src/cra_stm32/analyzer.py`, `catalog.py`)**: `_infer_hal_family_id()` now checks DWARF `.debug_macro`, CubeMX `.ioc`, linker `.map` (linked + discarded objects), DWARF `.debug_info` compile units (`-g2`), `compile_commands.json` paths, and unique header hits. If the exact STM32 family still cannot be resolved, at most **one** `stm32_hal_generic` entry is emitted instead of fanning out across all 12 families.
+- **Prevented missed components & silent high-severity CVE drops (`catalog.py`, `analyzer.py`)**: Expanded `symbol_probes` and `symbol_prefixes` for `lwIP` (covering `mqtt_*`, `snmpv3_*`, `snmp_parse_*`, `mdns_*`, `lowpan6_*`, `icmp6_*`, `zepif_*`, exact `tcpip_*` without colliding with Mongoose's `tcpip_mapip`), `FreeRTOS-Kernel`, `Mbed TLS`, and `MCUboot`, plus unambiguous `deep-vex` `.map`/CU object-path fallback. Added an **unconditional orphan / unknown-version vulnerable symbol sweep** so any linked CVE symbol emits `under_investigation` (and surfaces missing components as `version="unknown"`) even if version resolution fails.
+- **Removed aggressive macro-guard heuristics (`analyzer.py`)**: Removed the `is_standalone` "undefined in header ⇒ disabled" assumption. Header exclusions require explicit `#define MACRO 0` or `#undef MACRO` cross-checked against `compile_commands.json` `-D` flags. `.debug_macro` absence proofs now require the component's own version macro to be present in `.debug_macro` (proving that library itself was built with `-g3`).
+- **Automatic RFC 7638 Ed25519 `keyId` thumbprint (`signing.py`)**: Signatures without an explicit `--key-id` now embed a deterministic RFC 7638 OKP/Ed25519 thumbprint (`ed25519:<sha256_b64url[:16]>`) instead of omitting `keyId` (`unspecified`).
+- **Real ARM Cortex-M GCC tests in CI (`tests/test_arm_gcc_regressions.py`, `.github/workflows/ci.yml`)**: CI now installs `gcc-arm-none-eabi` + `binutils-arm-none-eabi` and compiles freestanding Cortex-M4 fixtures on every push to test Bugs A/B/C/D end-to-end with zero external testbed needed.
+
 ### [0.4.0] — 2026-12-29
 
 #### Added & Hardened
@@ -41,6 +50,15 @@
 ---
 
 ## 简体中文
+
+### [0.4.1] — 2026-12-30
+
+#### 修复
+- **彻底消除 12 个同族 HAL 大规模误报（`src/cra_stm32/analyzer.py`、`catalog.py`）**：新增 `_infer_hal_family_id()`，依次综合 DWARF `.debug_macro`、`.ioc`、`.map`（链接及裁剪对象）、DWARF `.debug_info` 编译单元（`-g2`）、`compile_commands.json` 路径及唯一头文件命中；即便所有线索都无法确定具体型号，最多只输出 **1 个** `stm32_hal_generic`（家族未解析），不再一次吐出 12 个假 HAL。
+- **堵住关键组件漏检导致高危 CVE 静默消失（`catalog.py`、`analyzer.py`）**：大幅扩充 `lwIP`（补齐 `mqtt_*`、`snmpv3_*`、`snmp_parse_*`、`mdns_*`、`lowpan6_*`、`icmp6_*`、`zepif_*` 及精确 `tcpip_*` 探针，避开 Mongoose 的 `tcpip_mapip` 误撞）、`FreeRTOS-Kernel`、`Mbed TLS`、`MCUboot` 的符号探针与前缀，并新增 **无条件孤儿/未知版本漏洞符号兜底扫描**——只要规则库中的漏洞符号被链接进固件，即便组件漏检或版本号为 `unknown`，也强制产出 `under_investigation` 并把该组件补录进 SBOM。
+- **移除启发式宏排除推断（`analyzer.py`）**：删除 `is_standalone`“头文件未定义即视为禁用”的启发式判断；头文件排除仅认显式 `#define MACRO 0` 或 `#undef MACRO`，并与 `compile_commands.json` 中的 `-D` 参数交叉校验（`-DLWIP_DNS=1` 强制覆写头文件）。`.debug_macro` 缺失证明仅在该组件自身的版本宏也出现在 `.debug_macro` 时才生效（确认该库本身开启了 `-g3`）。
+- **自动 RFC 7638 Ed25519 `keyId` 指纹（`signing.py`）**：未显式传入 `--key-id` 时自动写入确定的 RFC 7638 OKP/Ed25519 公钥指纹（`ed25519:<sha256_b64url[:16]>`），告别 `unspecified`。
+- **CI 内置真实 ARM Cortex-M GCC 回归测试（`tests/test_arm_gcc_regressions.py`、`.github/workflows/ci.yml`）**：CI 安装 `gcc-arm-none-eabi` + `binutils-arm-none-eabi`，每次推送现场编译 Cortex-M4 固件夹具，直接回归验证 A/B/C/D 全部用例。
 
 ### [0.4.0] — 2026-12-29
 

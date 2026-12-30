@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:677502c7-8f51-44c3-975a-7df4ad5ee41b",
+  "serialNumber": "urn:uuid:8ac01a67-dca5-4274-a9d8-10f6ecac30bf",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-29T13:28:14Z",
+    "timestamp": "2026-12-30T07:01:32Z",
     "lifecycles": [
       {
         "phase": "post-build"
@@ -15,7 +15,7 @@
         {
           "type": "application",
           "name": "cra-stm32",
-          "version": "0.4.0",
+          "version": "0.4.1",
           "supplier": {
             "name": "eu-cra-stm32 open-source project",
             "url": [
@@ -384,7 +384,7 @@
         },
         {
           "name": "cra:linkedSymbols",
-          "value": "vTaskStartScheduler, xTaskCreateStatic, vTaskDelay"
+          "value": "vTaskStartScheduler, xTaskCreateStatic, vTaskDelay, pvPortMalloc"
         },
         {
           "name": "cra:mapDiscardedSections",
@@ -444,7 +444,7 @@
         },
         {
           "name": "cra:linkedSymbols",
-          "value": "lwip_init, tcp_input, netif_add, dhcp_start"
+          "value": "lwip_init, tcp_input, netif_add, dhcp_start, mdns_handle_response, mdns_recv"
         },
         {
           "name": "cra:mapDiscardedSections",
@@ -706,12 +706,12 @@
   ],
   "signature": {
     "algorithm": "Ed25519",
-    "keyId": "showcase-ephemeral-v0.4",
+    "keyId": "ed25519:eMWwTtoWOuyjNDH7",
     "publicKey": {
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "qQrHq2wKNyPRn7xFdfQjXGIM1lKCPZHApoKzMxs_DOs"
+      "x": "bwVWxajIEVYVRAbZzfpQh1WNtp3b4V_QsMe8TrgXIAE"
     },
-    "value": "-QLSW_P9KKmbN26ORClXsO2bDBvpkVDcijFdM7CtIjDzGUouZaq_SfH0FVsnvcJUGqiNwvz1AIy_Qi835AkzDQ"
+    "value": "FQDCgu8u-ID4wRtZpJNCxZ2PZPVZ529YlgYi3vzUvSt40AjPQgR4utiV94qN-FDVO09NoxSGbQJKn1fx-hj-CQ"
   }
 }

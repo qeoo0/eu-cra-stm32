@@ -130,8 +130,85 @@ class ScanResult:
     auto_not_affected_enabled: bool = True
 
 
+HAL_PATH_FAMILY_RE = re.compile(r"stm32([a-z]\d|w[bl])xx_hal", re.I)
+GENERIC_HAL_PROBES = ("HAL_Init", "HAL_InitTick", "HAL_Delay")
+
+
+def _infer_hal_family_id(
+    elf: ElfInfo,
+    map_info: MapInfo | None,
+    ioc_info: IocInfo | None,
+    compile_db: CompileDbInfo | None = None,
+    compile_hits: dict[str, list[VersionHit]] | None = None,
+    fallback_hits: dict[str, list[VersionHit]] | None = None,
+) -> str | None:
+    """Resolve the single STM32 HAL family ID from all available build evidence."""
+    # 1. DWARF .debug_macro triplet (__STM32xx_HAL_VERSION_*)
+    if elf.detected_hal_family:
+        cand = FAMILY_TO_HAL_ID.get(elf.detected_hal_family)
+        if cand:
+            return cand
+
+    # 2. CubeMX .ioc project metadata
+    if ioc_info and ioc_info.family:
+        cand = FAMILY_TO_HAL_ID.get(ioc_info.family.upper())
+        if cand:
+            return cand
+
+    # 3. Linker .map linked object paths and discarded sections
+    if map_info:
+        for obj in map_info.linked_object_paths:
+            m = HAL_PATH_FAMILY_RE.search(obj)
+            if m:
+                cand = f"stm32_hal_{m.group(1).lower()}"
+                if cand in COMPONENT_CATALOG:
+                    return cand
+        for ds in map_info.discarded_sections:
+            m = HAL_PATH_FAMILY_RE.search(ds.object_path)
+            if m:
+                cand = f"stm32_hal_{m.group(1).lower()}"
+                if cand in COMPONENT_CATALOG:
+                    return cand
+
+    # 4. DWARF .debug_info compile unit source paths (works with -g2, no -g3 required)
+    for cu in elf.dwarf_compile_units:
+        m = HAL_PATH_FAMILY_RE.search(cu)
+        if m:
+            cand = f"stm32_hal_{m.group(1).lower()}"
+            if cand in COMPONENT_CATALOG:
+                return cand
+
+    # 5. compile_commands.json compiled files & include directories
+    if compile_db:
+        for p in list(compile_db.compiled_files) + list(compile_db.include_dirs):
+            m = HAL_PATH_FAMILY_RE.search(str(p))
+            if m:
+                cand = f"stm32_hal_{m.group(1).lower()}"
+                if cand in COMPONENT_CATALOG:
+                    return cand
+
+    # 6. Unique HAL family found in Tier-2 header hits
+    if compile_hits:
+        fams = [k for k in compile_hits if k.startswith("stm32_hal_") and k != "stm32_hal_generic"]
+        if len(fams) == 1:
+            return fams[0]
+
+    # 7. Unique HAL family found in Tier-4 fallback header hits
+    if fallback_hits:
+        fams = [k for k in fallback_hits if k.startswith("stm32_hal_") and k != "stm32_hal_generic"]
+        if len(fams) == 1:
+            return fams[0]
+
+    return None
+
+
 def _detect_linked_component_ids(
-    elf: ElfInfo, map_info: MapInfo | None, ioc_info: IocInfo | None
+    elf: ElfInfo,
+    map_info: MapInfo | None,
+    ioc_info: IocInfo | None,
+    compile_db: CompileDbInfo | None = None,
+    compile_hits: dict[str, list[VersionHit]] | None = None,
+    fallback_hits: dict[str, list[VersionHit]] | None = None,
 ) -> tuple[list[str], dict[str, list[str]]]:
     syms = set(elf.defined_symbols.keys())
     if map_info and map_info.global_symbols:
@@ -139,23 +216,28 @@ def _detect_linked_component_ids(
     linked: list[str] = []
     sym_hits: dict[str, list[str]] = {}
 
-    hal_id: str | None = None
-    if elf.detected_hal_family:
-        hal_id = FAMILY_TO_HAL_ID.get(elf.detected_hal_family)
-    if not hal_id and ioc_info and ioc_info.family:
-        hal_id = FAMILY_TO_HAL_ID.get(ioc_info.family.upper())
-    if not hal_id and map_info:
-        for obj in map_info.linked_object_paths:
-            m = re.search(r"stm32([a-z]\d|w[bl])xx_hal", obj, re.I)
-            if m:
-                cand = f"stm32_hal_{m.group(1).lower()}"
-                if cand in COMPONENT_CATALOG:
-                    hal_id = cand
-                    break
+    hal_id = _infer_hal_family_id(
+        elf,
+        map_info,
+        ioc_info,
+        compile_db=compile_db,
+        compile_hits=compile_hits,
+        fallback_hits=fallback_hits,
+    )
+
+    # Precompute lowercase linked object/CU paths for unambiguous deep-vex fallback detection
+    linked_path_blobs: list[str] = []
+    if map_info:
+        linked_path_blobs.extend(p.lower() for p in map_info.linked_object_paths)
+    if elf.dwarf_compile_units:
+        linked_path_blobs.extend(p.lower() for p in elf.dwarf_compile_units)
 
     for cid, spec in COMPONENT_CATALOG.items():
+        if cid == "stm32_hal_generic":
+            continue
         if cid.startswith("stm32_hal_"):
-            if hal_id and cid != hal_id:
+            # NEVER fan out generic HAL symbols across all 12 STM32 families.
+            if not hal_id or cid != hal_id:
                 continue
         if cid == "cmsis_device_f4" and hal_id != "stm32_hal_f4":
             continue
@@ -168,6 +250,18 @@ def _detect_linked_component_ids(
                     hits.extend(pfx_hits)
                     break
 
+        if not hits and spec.rulebook_tier == "deep-vex" and linked_path_blobs:
+            obj_match = next(
+                (
+                    p
+                    for p in linked_path_blobs
+                    if any(pat.lower() in p for pat in spec.map_patterns)
+                ),
+                None,
+            )
+            if obj_match:
+                hits = [f"obj:{Path(obj_match).name}"]
+
         if not hits and elf.is_stripped and cid in elf.rodata_banners:
             hits = [f"rodata:{elf.rodata_banners[cid]}"]
 
@@ -177,6 +271,13 @@ def _detect_linked_component_ids(
                 continue
             linked.append(cid)
             sym_hits[cid] = hits
+
+    # Emit AT MOST ONE generic HAL entry if generic HAL symbols are linked and family could not be inferred.
+    if not hal_id:
+        generic_hits = [s for s in GENERIC_HAL_PROBES if s in syms]
+        if generic_hits:
+            linked.insert(0, "stm32_hal_generic")
+            sym_hits["stm32_hal_generic"] = generic_hits
 
     return linked, sym_hits
 
@@ -280,36 +381,57 @@ def _check_config_guard_disabled(
     guards: tuple[dict[str, str], ...],
     elf: ElfInfo,
     sec: ConfigSecurityFindings | None,
+    compile_db: CompileDbInfo | None = None,
 ) -> str | None:
-    """Return proof description if any guard macro is positively proven disabled."""
+    """Return proof description if any guard macro is positively proven disabled.
+
+    Never infers 'disabled' solely from a missing #define in a standalone header
+    (indirect #includes or compiler -D flags could enable the macro).
+    """
     if not guards:
         return None
     header_defs = (sec.active_defines.get(comp_id, {}) if sec else {})
     header_undefs = (sec.explicit_undefs.get(comp_id, set()) if sec else set())
-    is_standalone = bool(sec and comp_id in sec.standalone_headers)
+    cmd_defs = (compile_db.defines if compile_db else {})
+    comp_compiled_with_g3 = elf.has_debug_macro and (comp_id in elf.dwarf_versions)
+
     for g in guards:
         macro = g.get("macro", "").strip()
         mode = g.get("disabled_when", "undefined_or_zero").strip()
         hdr = g.get("header", "config header")
         if not macro:
             continue
+
+        # 1. Explicit compiler -D flag in compile_commands.json
+        if macro in cmd_defs:
+            val_int = _parse_simple_int(cmd_defs[macro])
+            if val_int == 0:
+                return f"compile_commands.json passes -D{macro}={cmd_defs[macro]}"
+            # Explicitly enabled on compiler command line — overrides header defaults.
+            continue
+
+        # 2. Explicit DWARF .debug_macro definition in ELF
         if macro in elf.dwarf_macros:
             val_int = _parse_simple_int(elf.dwarf_macros[macro])
             if val_int == 0:
                 return f"DWARF .debug_macro defines {macro}={elf.dwarf_macros[macro]}"
-            # Explicitly defined non-zero in ELF overrides header guesses
             continue
-        if elf.has_debug_macro and mode == "undefined_or_zero":
-            return f"Macro {macro} is absent from ELF .debug_macro (-g3 build)"
+
+        # 3. Absence from .debug_macro ONLY when THIS component itself carries a -g3 version macro
+        if comp_compiled_with_g3 and mode == "undefined_or_zero":
+            return f"Macro {macro} is absent from ELF .debug_macro (verified -g3 build for {comp_id})"
+
+        # 4. Explicit #define MACRO 0 in active config header
         if macro in header_defs:
             val_int = _parse_simple_int(header_defs[macro])
             if val_int == 0:
-                return f"{hdr} defines {macro}={header_defs[macro]}"
+                return f"{hdr} explicitly defines {macro}={header_defs[macro]}"
             continue
+
+        # 5. Explicit #undef MACRO in active config header
         if macro in header_undefs and mode == "undefined_or_zero":
             return f"{hdr} explicitly #undefs {macro}"
-        if is_standalone and mode == "undefined_or_zero":
-            return f"Standalone {hdr} (no nested #include) leaves {macro} undefined"
+
     return None
 
 
@@ -427,7 +549,7 @@ def _evaluate_advisories_internal(
             if auto_not_affected and not elf.is_stripped:
                 # 3a. Config macro guard positively disabled (valid even under LTO/inlining)
                 guard_proof = _check_config_guard_disabled(
-                    comp.id, adv.config_guards, elf, sec
+                    comp.id, adv.config_guards, elf, sec, compile_db=compile_db
                 )
                 if guard_proof:
                     findings.append(
@@ -564,6 +686,103 @@ def _evaluate_advisories_internal(
                     references=list(adv.references),
                 )
             )
+
+    # 5. Unconditional orphan / unknown-version vulnerable symbol sweep:
+    # NEVER silently drop a linked vulnerable symbol just because a component was
+    # missed or its version could not be resolved.
+    seen_pairs = {(f.cve_id.upper(), f.component_id) for f in findings}
+    comp_by_id = {c.id: c for c in components}
+    for adv in db:
+        pair = (adv.id.upper(), adv.component)
+        if pair in seen_pairs:
+            continue
+        comp = comp_by_id.get(adv.component)
+        if comp is not None and comp.version and comp.version.lower() != "unknown":
+            # Component version is known and already evaluated against affected_range in step 1-4.
+            continue
+        linked_syms = [
+            s for s in adv.symbols if s in elf.defined_symbols or s in map_global
+        ]
+        if not linked_syms:
+            continue
+        addr_parts = [
+            f"{s}@0x{elf.defined_symbols[s][0]}" if s in elf.defined_symbols else f"{s}@{map_global[s]} (map)"
+            for s in linked_syms
+        ]
+        if comp is None:
+            spec = COMPONENT_CATALOG.get(adv.component)
+            comp_name = spec.name if spec else adv.component
+            comp_ver = "unknown"
+            proof_kind = "orphan_symbol_linked"
+            reason = (
+                f"Vulnerable symbol(s) linked in {elf.path.name}: {', '.join(addr_parts)}, "
+                f"but component '{comp_name}' was not resolved with a version. "
+                "Manual Article 14 triage required (do NOT treat as unaffected)."
+            )
+        else:
+            comp_name = comp.name
+            comp_ver = comp.version
+            proof_kind = "unknown_version_symbol_linked"
+            reason = (
+                f"Vulnerable symbol(s) linked in {elf.path.name}: {', '.join(addr_parts)}, "
+                f"while '{comp_name}' version is '{comp_ver}' (cannot auto-evaluate range {adv.affected_range}). "
+                "Manual Article 14 triage required (do NOT treat as unaffected)."
+            )
+
+        adv_key = adv.id.upper()
+        if adv_key in overrides:
+            ov = overrides[adv_key]
+            reviewer_parts = []
+            if ov.get("reviewed_by"):
+                reviewer_parts.append(f"by {ov['reviewed_by']}")
+            if ov.get("reviewed_at"):
+                reviewer_parts.append(f"on {ov['reviewed_at']}")
+            prefix = (
+                f"[human-reviewed {' '.join(reviewer_parts)}] "
+                if reviewer_parts
+                else "[human-reviewed] "
+            )
+            findings.append(
+                VexFinding(
+                    cve_id=adv.id,
+                    component_id=adv.component,
+                    component_name=comp_name,
+                    component_version=comp_ver,
+                    severity=adv.severity,
+                    cvss=adv.cvss,
+                    module=adv.module,
+                    summary=adv.summary,
+                    fixed_version=adv.fixed_version,
+                    status=ov["status"],
+                    justification=ov.get("justification"),
+                    impact_statement=prefix + ov["impact_statement"],
+                    proof_kind="human_override",
+                    linked_symbols=linked_syms,
+                    references=list(adv.references),
+                )
+            )
+        else:
+            findings.append(
+                VexFinding(
+                    cve_id=adv.id,
+                    component_id=adv.component,
+                    component_name=comp_name,
+                    component_version=comp_ver,
+                    severity=adv.severity,
+                    cvss=adv.cvss,
+                    module=adv.module,
+                    summary=adv.summary,
+                    fixed_version=adv.fixed_version,
+                    status="under_investigation",
+                    justification=None,
+                    impact_statement=reason,
+                    proof_kind=proof_kind,
+                    linked_symbols=linked_syms,
+                    references=list(adv.references),
+                )
+            )
+        seen_pairs.add(pair)
+
     return findings
 
 
@@ -1116,7 +1335,14 @@ def run_scan(
         source_dir=source_dir,
     )
 
-    linked_ids, sym_hits = _detect_linked_component_ids(elf, map_info, ioc_info)
+    linked_ids, sym_hits = _detect_linked_component_ids(
+        elf,
+        map_info,
+        ioc_info,
+        compile_db=compile_db,
+        compile_hits=compile_hits,
+        fallback_hits=fallback_hits,
+    )
 
     components: list[DetectedComponent] = []
     for cid in linked_ids:
@@ -1158,6 +1384,29 @@ def run_scan(
         sec=sec_findings,
         auto_not_affected=auto_na,
     )
+    # If orphan vulnerable symbols surfaced a component not yet in components[], register it.
+    present_ids = {c.id for c in components}
+    for vf in vex_findings:
+        if vf.proof_kind == "orphan_symbol_linked" and vf.component_id not in present_ids:
+            spec = COMPONENT_CATALOG.get(vf.component_id)
+            if spec:
+                components.append(
+                    DetectedComponent(
+                        id=spec.id,
+                        name=spec.name,
+                        version="unknown",
+                        version_raw=None,
+                        provenance="symbol-orphan",
+                        evidence=f"Recovered via linked advisory symbol(s): {', '.join(vf.linked_symbols[:5])}",
+                        supplier_name=spec.supplier_name,
+                        supplier_url=spec.supplier_url,
+                        license_spdx=spec.license_spdx,
+                        linked_symbols=list(vf.linked_symbols),
+                        notes=spec.notes,
+                        rulebook_tier=spec.rulebook_tier,
+                    )
+                )
+                present_ids.add(spec.id)
     online_warnings: list[str] = []
     if online:
         from .nvd_client import DEFAULT_CACHE_PATH, fetch_nvd_for_components

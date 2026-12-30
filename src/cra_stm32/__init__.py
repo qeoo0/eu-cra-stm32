@@ -3,6 +3,6 @@
 Engineering readiness tool — not legal advice.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 TOOL_NAME = "cra-stm32"
 DISCLAIMER = "Engineering readiness tool — not legal advice."
