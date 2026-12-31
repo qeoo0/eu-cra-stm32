@@ -6,12 +6,12 @@
   <title>cra-stm32 — 面向 STM32Cube 固件的离线欧盟 CRA 构建后合规工具</title>
   <meta name="description" content="开源、默认离线 CLI，支持 GNU ld、Keil MDK armlink、IAR EWARM ilinkarm，输出 CycloneDX 1.6 构建后 SBOM、基于正向证据的保守 OpenVEX 与 Annex VII / Article 14 草稿。工程合规准备工具 — 非法律建议。">
   <meta name="keywords" content="EU CRA, 欧盟网络弹性法案, 2024/2847, STM32, STM32Cube, FreeRTOS, lwIP, Mbed TLS, MCUboot, Keil MDK, armlink, IAR EWARM, ilinkarm, CycloneDX 1.6, SBOM, OpenVEX, BSI TR-03183-2, CISA 2026, Ed25519, Article 14, Annex VII">
-  <link rel="canonical" href="https://qeoo0.github.io/eu-cra-stm32/zh-CN.html">
+  <link rel="canonical" href="https://mcutrust.github.io/eu-cra-stm32/zh-CN.html">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f4c81'/%3E%3Cpath d='M9 16l4.5 4.5L23 11' stroke='%23ffffff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <meta property="og:title" content="cra-stm32 — 面向 STM32Cube 固件的离线欧盟 CRA 构建后合规工具">
   <meta property="og:description" content="本地离线从构建产物生成 CycloneDX 1.6 SBOM、保守正向证据 OpenVEX 与 Annex VII / Article 14 草稿。工程合规准备工具 — 非法律建议。">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://qeoo0.github.io/eu-cra-stm32/zh-CN.html">
+  <meta property="og:url" content="https://mcutrust.github.io/eu-cra-stm32/zh-CN.html">
   <style>
     :root {
       --bg: #f6f8fa;
@@ -136,7 +136,7 @@
         <code>cra-stm32</code> 在本地直接读取构建侧未 strip 的 <code>.elf</code>、出货 <code>.bin</code>、链接 <code>.map</code>（支持 GNU ld、Keil MDK <code>armlink</code> 与 IAR <code>ilinkarm</code>）及 <code>compile_commands.json</code>，输出 CycloneDX 1.6 SBOM、基于正向排除证据的保守 OpenVEX v0.2.0 与 Annex VII / Article 14 草稿。
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/qeoo0/eu-cra-stm32">访问 GitHub 仓库</a>
+        <a class="btn btn-primary" href="https://github.com/mcutrust/eu-cra-stm32">访问 GitHub 仓库</a>
         <a class="btn btn-secondary" href="#quickstart">快速上手</a>
         <a class="btn btn-secondary" href="#limitations">已知局限</a>
       </div>
@@ -260,7 +260,7 @@ cra-stm32 triage --elf build/firmware.elf --map build/firmware.map --cve CVE-202
       <p style="margin:0 0 0.4rem;"><strong>工程合规准备工具 — 非法律建议。</strong>（Engineering readiness tool — not legal advice.）</p>
       <p style="margin:0; font-size:0.82rem; color:#94a3b8;">
         参考依据：Regulation (EU) 2024/2847 · <code>Communication C/2026/6013</code> · BSI TR-03183-2 v2.1.0 · CISA 2026 ·
-        <a href="https://github.com/qeoo0/eu-cra-stm32">GitHub</a>
+        <a href="https://github.com/mcutrust/eu-cra-stm32">GitHub</a>
       </p>
     </div>
   </footer>

@@ -22,10 +22,10 @@ dev = ["pytest>=7.0", "jsonschema>=4.20", "cryptography>=42.0"]
 cra-stm32 = "cra_stm32.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/qeoo0/eu-cra-stm32"
-Repository = "https://github.com/qeoo0/eu-cra-stm32"
-Issues = "https://github.com/qeoo0/eu-cra-stm32/issues"
-Changelog = "https://github.com/qeoo0/eu-cra-stm32/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/mcutrust/eu-cra-stm32"
+Repository = "https://github.com/mcutrust/eu-cra-stm32"
+Issues = "https://github.com/mcutrust/eu-cra-stm32/issues"
+Changelog = "https://github.com/mcutrust/eu-cra-stm32/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

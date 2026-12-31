@@ -234,7 +234,7 @@ def generate_cyclonedx_16(scan: ScanResult) -> dict[str, Any]:
                         "version": __version__,
                         "supplier": {
                             "name": "eu-cra-stm32 open-source project",
-                            "url": ["https://github.com/qeoo0/eu-cra-stm32"],
+                            "url": ["https://github.com/mcutrust/eu-cra-stm32"],
                         },
                     }
                 ]

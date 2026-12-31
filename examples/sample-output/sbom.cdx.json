@@ -19,7 +19,7 @@
           "supplier": {
             "name": "eu-cra-stm32 open-source project",
             "url": [
-              "https://github.com/qeoo0/eu-cra-stm32"
+              "https://github.com/mcutrust/eu-cra-stm32"
             ]
           }
         }
@@ -706,12 +706,12 @@
   ],
   "signature": {
     "algorithm": "Ed25519",
-    "keyId": "ed25519:eMWwTtoWOuyjNDH7",
+    "keyId": "ed25519:t7nObvrN9exiFJmW",
     "publicKey": {
       "kty": "OKP",
       "crv": "Ed25519",
-      "x": "bwVWxajIEVYVRAbZzfpQh1WNtp3b4V_QsMe8TrgXIAE"
+      "x": "Ck6XmZX5RpW8irDsuz-NKYtJCq1u3IBGYSGmHJ7rIwU"
     },
-    "value": "FQDCgu8u-ID4wRtZpJNCxZ2PZPVZ529YlgYi3vzUvSt40AjPQgR4utiV94qN-FDVO09NoxSGbQJKn1fx-hj-CQ"
+    "value": "1LbJoAkPR379b7Ta7mNwvKJRnOcElowfHvF5IndulydlFb7JylakP5lowcFGsNwt0qna98owUkAMGPaPrI-4CQ"
   }
 }

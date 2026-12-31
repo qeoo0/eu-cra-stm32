@@ -2,8 +2,8 @@
 
 # eu-cra-stm32
 
-[![CI](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml)
-[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://qeoo0.github.io/eu-cra-stm32/)
+[![CI](https://github.com/mcutrust/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/mcutrust/eu-cra-stm32/actions/workflows/ci.yml)
+[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://mcutrust.github.io/eu-cra-stm32/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![CycloneDX 1.6](https://img.shields.io/badge/CycloneDX-1.6%20%2B%20JSF%20Ed25519-0f4c81.svg)](docs/en/03-sbom-and-vex-spec.md)
@@ -13,7 +13,7 @@
 
 Offline-first CLI for **STM32Cube** bare-metal Cortex-M firmware projects built with **GCC (`arm-none-eabi`)**, plus linker `.map` parsing for **Keil MDK (`armlink`)** and **IAR EWARM (`ilinkarm`)**. Produces post-build CycloneDX 1.6 SBOMs aligned with BSI TR-03183-2 v2.1.0 / CISA 2026, conservative OpenVEX v0.2.0 triage backed by positive exclusion evidence, and Annex VII / Article 14 draft files.
 
-- **Website**: <https://qeoo0.github.io/eu-cra-stm32/> ([简体中文](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html))
+- **Website**: <https://mcutrust.github.io/eu-cra-stm32/> ([简体中文](https://mcutrust.github.io/eu-cra-stm32/zh-CN.html))
 - **Timeline**: Article 14 vulnerability reporting active since **11 September 2026** (including legacy products per Article 69(3)); full CRA applicability on **11 December 2027**.
 - **Guidance reference**: `Communication C/2026/6013` (OJ 17 Nov 2026, originally `C(2026) 5252 final`).
 
@@ -73,7 +73,7 @@ Be aware of these boundaries before relying on `cra-stm32` in release engineerin
 ## Quickstart (`cra-stm32` v0.4.0)
 
 ```bash
-git clone https://github.com/qeoo0/eu-cra-stm32.git
+git clone https://github.com/mcutrust/eu-cra-stm32.git
 cd eu-cra-stm32
 pip install -e ".[sign]"    # runtime deps: click + PyYAML; optional cryptography (openssl fallback included)
 cra-stm32 --version         # cra-stm32, version 0.4.0

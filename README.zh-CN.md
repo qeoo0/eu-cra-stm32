@@ -2,8 +2,8 @@
 
 # eu-cra-stm32
 
-[![CI](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/qeoo0/eu-cra-stm32/actions/workflows/ci.yml)
-[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://qeoo0.github.io/eu-cra-stm32/zh-CN.html)
+[![CI](https://github.com/mcutrust/eu-cra-stm32/actions/workflows/ci.yml/badge.svg)](https://github.com/mcutrust/eu-cra-stm32/actions/workflows/ci.yml)
+[![Pages](https://img.shields.io/badge/Site-GitHub%20Pages-0f4c81.svg)](https://mcutrust.github.io/eu-cra-stm32/zh-CN.html)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](pyproject.toml)
 [![CycloneDX 1.6](https://img.shields.io/badge/CycloneDX-1.6%20%2B%20JSF%20Ed25519-0f4c81.svg)](docs/zh-CN/03-sbom-and-vex-spec.md)
@@ -13,7 +13,7 @@
 
 面向 **STM32Cube** 裸机 Cortex-M 固件项目的默认离线 CLI，支持 **GCC（`arm-none-eabi`）** 构建分析以及 **Keil MDK（`armlink`）** 和 **IAR EWARM（`ilinkarm`）** 链接 `.map` 解析。输出对齐 BSI TR-03183-2 v2.1.0 / CISA 2026 的构建后（`post-build`）CycloneDX 1.6 SBOM、基于**正向排除证据**的保守 OpenVEX v0.2.0 声明以及 Annex VII / Article 14 草稿模板。
 
-- **在线展示页**：<https://qeoo0.github.io/eu-cra-stm32/zh-CN.html>（[English](https://qeoo0.github.io/eu-cra-stm32/)）
+- **在线展示页**：<https://mcutrust.github.io/eu-cra-stm32/zh-CN.html>（[English](https://mcutrust.github.io/eu-cra-stm32/)）
 - **关键时间节点**：Article 14 漏洞报告义务已于 **2026 年 9 月 11 日**生效（含存量老产品，Article 69(3)）；CRA 全面生效日为 **2027 年 12 月 11 日**。
 - **欧盟委员会指南公报引用号**：`Communication C/2026/6013`（2026-11-17，原 `C(2026) 5252 final`）。
 
@@ -71,7 +71,7 @@ ST 随 `STM32Cube` 发布的 `sbom_cdx.json` 属于**上游源码包级（`pre-b
 ## 快速上手（`cra-stm32` v0.4.0）
 
 ```bash
-git clone https://github.com/qeoo0/eu-cra-stm32.git
+git clone https://github.com/mcutrust/eu-cra-stm32.git
 cd eu-cra-stm32
 pip install -e ".[sign]"    # 运行时仅依赖 click + PyYAML；签名可选 cryptography（内置 openssl 回退）
 cra-stm32 --version         # cra-stm32, version 0.4.0
